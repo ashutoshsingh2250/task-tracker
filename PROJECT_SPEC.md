@@ -194,8 +194,8 @@ Each frontend feature folder owns its components, hooks, API calls, and tests. S
 - **Two apps, one contract.** The frontend and backend are separate deployables with separate `package.json` files. The backend's OpenAPI document is the contract. The frontend never imports backend source code.
 - **Server is authoritative** for time, permissions, geofence evaluation, and attendance status. Clients submit signals. The server decides.
 - **Same origin for the browser.** Caddy serves both apps under one domain, so session cookies are first-party, `SameSite=Lax` works, and no CORS is needed in production.
-- **Tenant isolation in Postgres.** Every tenant-scoped table has `tenant_id`. RLS policies enforce it. The application connects as a non-owner role and sets the tenant per transaction (Section 6.3). Application-level filters are a second layer, never the only one.
-- **Append-only audit log.** The application role has INSERT and SELECT on `audit_logs` only.
+- **Tenant isolation in Postgres.** Every tenant-scoped table has `tenantId`, and the `tenants` table is isolated by its own `id`. RLS policies enforce it. The application connects as a non-owner role and sets the tenant per transaction (Section 6.3). Application-level filters are a second layer, never the only one.
+- **Append-only audit log and punches.** The application role has INSERT and SELECT on `audit_logs` and `punches` only.
 - **Background work runs in the worker**, never in request handlers. Anything calling an external service or taking longer than about 500 ms goes to a job.
 - **Stateless API containers.** Sessions live in Postgres. The backend can scale out later.
 - **Portable deployment.** The same images and compose file run on the pilot host and the later private server. Only environment variables change.
@@ -222,8 +222,8 @@ model Tenant {
   timezone  String   // IANA, default timezone for the tenant
   settings  Json
   status    TenantStatus @default(ACTIVE)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now()) @db.Timestamptz
+  updatedAt DateTime @updatedAt @db.Timestamptz
   sites     Site[]
   users     User[]
   punches   Punch[]
@@ -272,7 +272,7 @@ model User {
   passwordHash     String?
   mfaSecretEnc     Bytes?   // encrypted at the application layer
   consentVersion   String?
-  consentAt        DateTime?
+  consentAt        DateTime? @db.Timestamptz
   createdAt        DateTime @default(now()) @db.Timestamptz
   updatedAt        DateTime @updatedAt @db.Timestamptz
   site             Site?    @relation(fields: [siteId], references: [id])
@@ -299,7 +299,7 @@ model Punch {
   ip               String?
   userAgent        String?
   status           PunchStatus        // ACCEPTED | FLAGGED | REJECTED
-  flags            String[]
+  flags            PunchFlag[]        // LOW_ACCURACY | OUTSIDE_GEOFENCE | CLOCK_SKEW | IMPOSSIBLE_TRAVEL | STATIC_LOCATION | MOCK_SUSPECTED
   idempotencyKey   String?
   source           PunchSource        // WEB | IOS | ANDROID | API | REGULARIZATION
   selfieKey        String?
@@ -322,7 +322,7 @@ model AttendanceDay {
   earlyOutMinutes Int      @default(0)
   overtimeMinutes Int      @default(0)
   status          AttendanceStatus   // PRESENT | ABSENT | LEAVE | HOLIDAY | WEEKOFF | INCOMPLETE
-  computedAt      DateTime
+  computedAt      DateTime @db.Timestamptz
   createdAt       DateTime @default(now()) @db.Timestamptz
   updatedAt       DateTime @updatedAt @db.Timestamptz
   @@unique([userId, workDate])
@@ -343,7 +343,7 @@ model Task {
   completedAt   DateTime? @db.Timestamptz
   recurrenceRule String?           // RRULE, nullable
   sortOrder     Float    @default(0)
-  deletedAt     DateTime?
+  deletedAt     DateTime? @db.Timestamptz
   createdAt     DateTime @default(now()) @db.Timestamptz
   updatedAt     DateTime @updatedAt @db.Timestamptz
   @@index([tenantId, assigneeId, dueAt])
@@ -353,7 +353,7 @@ model AuditLog {
   id          BigInt   @id @default(autoincrement())
   tenantId    String   @db.Uuid
   actorId     String?  @db.Uuid
-  actorType   String   // USER | SYSTEM | API_KEY
+  actorType   ActorType // USER | SYSTEM | API_KEY
   action      String
   entityType  String
   entityId    String?
@@ -378,17 +378,21 @@ Prisma does not express RLS in `schema.prisma`. Implement it with SQL in migrati
 **Migration (custom SQL, added to a Prisma migration file):**
 
 ```sql
-ALTER TABLE "Punch" ENABLE ROW LEVEL SECURITY;
-ALTER TABLE "Punch" FORCE ROW LEVEL SECURITY;
+ALTER TABLE "punches" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "punches" FORCE ROW LEVEL SECURITY;
 
-CREATE POLICY tenant_isolation ON "Punch"
-  USING ("tenantId" = current_setting('app.tenant_id', true)::uuid)
-  WITH CHECK ("tenantId" = current_setting('app.tenant_id', true)::uuid);
+CREATE POLICY tenant_isolation ON "punches"
+  USING ("tenantId" = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
+  WITH CHECK ("tenantId" = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
 ```
 
-Repeat for every tenant-scoped table. A migration test verifies that every table with a `tenantId` column has RLS enabled and forced.
+Repeat for every tenant-scoped table. `NULLIF` is required: after a transaction-local setting ends, Postgres leaves it as an empty string on that connection, so a later query without a tenant context would fail on `''::uuid` instead of matching no rows.
 
-**Roles:** the migration owner (used only by `prisma migrate`) is separate from the application role `app_user`. `app_user` is not a superuser and does not own tables. `FORCE` makes RLS apply even to owners, but keeping the roles separate is still required.
+**Tenants table:** `tenants` has the same policy on its own key, `"id" = NULLIF(current_setting('app.tenant_id', true), '')::uuid`, enabled and forced. A tenant context sees and updates only its own row. `app_user` has SELECT and UPDATE on `tenants`, and no INSERT or DELETE. Tenants are created with the owner role (backend repo, `npm run tenant:create`), which sets the new tenant's id as the context first. Lookups before the tenant is known (the slug at login, the worker's list of tenants) go through narrow `SECURITY DEFINER` functions, never by relaxing the policy.
+
+A migration test verifies that `tenants` and every table with a `tenantId` column have RLS enabled and forced, with the `tenant_isolation` policy for all roles.
+
+**Roles:** the migration owner (used only by `prisma migrate`) is separate from the application role `app_user`. Neither is a superuser or has `BYPASSRLS`. `app_user` does not own tables, and its table privileges are granted explicitly in migrations, never through default privileges. `audit_logs` and `punches` are append-only for `app_user` (SELECT and INSERT). `FORCE` makes RLS apply even to the owner, but keeping the roles separate is still required. Both roles are created when the database is provisioned (backend repo, `scripts/provision-database.sql`), because they are cluster roles with passwords.
 
 **Request-scoped tenant context:** `PrismaService` exposes `withTenant(tenantId, fn)`, which opens an interactive transaction and runs:
 
@@ -398,7 +402,7 @@ await tx.$executeRaw`SELECT set_config('app.tenant_id', ${tenantId}, true)`;
 
 The `true` argument makes the setting transaction-local, so it cannot leak across pooled connections. Every service method that touches tenant data uses `withTenant`. A lint rule or code review check flags direct `prisma.<model>` calls outside repositories.
 
-**Tests:** for each module, one test creates two tenants, writes data in tenant A, and asserts that tenant B's `withTenant` context cannot read or update it.
+**Tests:** for each module, one test creates two tenants, writes data in tenant A, and asserts that tenant B's `withTenant` context cannot read or update it, and that a query without a tenant context returns no rows.
 
 ### 6.4 Migration Rules
 
