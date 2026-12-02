@@ -367,7 +367,9 @@ model AuditLog {
 }
 ```
 
-Also defined in Phase 1 (fields per Section 8): `LegalEntity`, `Department`, `Team`, `Role`, `RolePermission`, `RoleAssignment`, `Shift`, `ShiftAssignment`, `Holiday`, `RegularizationRequest`, `LeaveType`, `LeaveBalance`, `LeaveRequest`, `TaskStatus`, `TaskComment`, `TaskAttachment`, `TaskWatcher`, `TaskActivity`, `TimeEntry`, `Notification`, `Session`, `PushSubscription`.
+Also defined in Phase 1 (fields per Section 8): `LegalEntity`, `Department`, `Team`, `Role`, `RolePermission`, `RoleAssignment`, `Shift`, `ShiftAssignment`, `Holiday`, `RegularizationRequest`, `LeaveType`, `LeaveBalance`, `LeaveRequest`, `TaskStatus`, `TaskComment`, `TaskAttachment`, `TaskWatcher`, `TaskActivity`, `TimeEntry`, `Notification`, `Session`, `PushSubscription`, and, for authentication (Section 8.1), `OtpCode` and `MfaRecoveryCode`.
+
+Every new tenant-scoped table, in any deliverable, gets RLS enabled and forced, the `tenant_isolation` policy, explicit grants to `app_user` in its migration, and coverage in the migration test (Section 6.3).
 
 Enum names are the Prisma enums. Use uppercase snake values.
 
@@ -389,6 +391,11 @@ CREATE POLICY tenant_isolation ON "punches"
 Repeat for every tenant-scoped table. `NULLIF` is required: after a transaction-local setting ends, Postgres leaves it as an empty string on that connection, so a later query without a tenant context would fail on `''::uuid` instead of matching no rows.
 
 **Tenants table:** `tenants` has the same policy on its own key, `"id" = NULLIF(current_setting('app.tenant_id', true), '')::uuid`, enabled and forced. A tenant context sees and updates only its own row. `app_user` has SELECT and UPDATE on `tenants`, and no INSERT or DELETE. Tenants are created with the owner role (backend repo, `npm run tenant:create`), which sets the new tenant's id as the context first. Lookups before the tenant is known (the slug at login, the worker's list of tenants) go through narrow `SECURITY DEFINER` functions, never by relaxing the policy.
+
+**`SECURITY DEFINER` functions:** each one sets a fixed `search_path` (`SET search_path = pg_catalog, public`), returns only the columns its caller needs, has `EXECUTE` revoked from `PUBLIC`, and is granted only to `app_user`. They are created in migrations. Planned:
+
+- Slug to tenant id, for login (deliverable 4).
+- A list of active tenant ids for the worker's scheduled jobs (added with the worker work).
 
 A migration test verifies that `tenants` and every table with a `tenantId` column have RLS enabled and forced, with the `tenant_isolation` policy for all roles.
 
@@ -445,13 +452,19 @@ Format `resource:action`. Examples: `users:read`, `users:write`, `attendance:rea
 **Phase 1**
 
 - Email or phone login with password (Argon2id).
+- Users sign in by tenant slug, path-based (for example `/t/acme/login`). A narrow `SECURITY DEFINER` function resolves the slug to a tenant id (Section 6.3).
+- Passwords are at least 12 and at most 128 characters, and must not equal the user's email. An unknown account gets the same verification work (a hash against a fixed dummy value) and the same error as a wrong password, so responses do not reveal whether an account exists.
 - OTP via email or SMS for first login and password reset.
+- OTPs are stored hashed, are single use, expire after 10 minutes, and have an attempt limit per OTP record, in addition to the per-account and per-IP rate limits. Phase 1 sends OTPs by email only. SMS is an interface with no provider until one is chosen.
 - Server-side session record in Postgres. Cookie is `HttpOnly`, `Secure`, `SameSite=Lax`, with a random opaque token (only its hash is stored).
+- The cookie token has the format `<tenantId>.<random>`, where the random part is 32 bytes from a cryptographically secure generator. Only a hash of the token is stored. The backend reads the tenant id from the token prefix and looks up the session inside `withTenant` for that tenant, so a token edited to name another tenant matches no session.
+- State-changing requests (any method except `GET`, `HEAD`, and `OPTIONS`) must have an `Origin` or `Referer` header that matches `APP_BASE_URL`. Requests without a matching header are rejected.
 - Idle timeout 30 minutes, absolute timeout 12 hours, both per tenant.
 - Concurrent session limit per user (default 5).
 - Rate limits: 5 failed attempts per 15 minutes per account and per IP on login and OTP.
 - Account lockout after repeated failures, with admin unlock.
 - TOTP MFA per user, enforceable per tenant. TOTP secret is encrypted at the application layer.
+- MFA includes single-use recovery codes, stored hashed. A session created before MFA verification can call only the MFA verification endpoint until it is verified.
 - The Next.js middleware checks cookie presence for route protection only. The backend is the authority for every request.
 
 **Phase 2**
@@ -621,6 +634,7 @@ The evaluation logic lives in pure functions in the backend repo, `src/geo`, wit
 - Dependency audit in CI (`npm audit --omit=dev` for each app) and Dependabot or Renovate enabled.
 - Uploads: size and MIME checks server-side, random storage keys, served with `Content-Disposition` and correct `Content-Type`.
 - CORS off in production, since the browser uses one origin. Enabled only for local development on a specific origin.
+- CSRF: state-changing requests (any method except `GET`, `HEAD`, and `OPTIONS`) must have an `Origin` or `Referer` header matching `APP_BASE_URL` (Section 8.1).
 - Cross-tenant tests for every module (Section 6.3).
 
 ### 10.2 Enterprise (Phase 2, MUST before large clients)
@@ -677,7 +691,7 @@ The evaluation logic lives in pure functions in the backend repo, `src/geo`, wit
 
 ### 13.1 Environments
 
-- **Local:** Docker Compose with Postgres, Redis, S3-compatible object storage (SeaweedFS), backend, worker, and frontend in dev mode with hot reload.
+- **Local:** Docker Compose with Postgres, Redis, S3-compatible object storage (SeaweedFS), backend, worker, and frontend in dev mode with hot reload. Local development also runs Mailpit (pinned tag, bound to `127.0.0.1`) to catch OTP and other outgoing email.
 - **Pilot:** one Interserver Linux slice running Docker Compose. Not highly available.
 - **Production:** private server, same images and compose file, configuration changed through environment variables.
 
