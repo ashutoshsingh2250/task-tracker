@@ -8,7 +8,7 @@ Status values: `Not started`, `In progress`, `Blocked`, `Done`, `Accepted` (owne
 
 | # | Deliverable | Status | Notes |
 |---|---|---|---|
-| 1 | Repository scaffold (frontend, backend, infra, CI) | In progress | 2026-12-02: three repositories on GitHub (root docs and infra, frontend, backend), each with its own CI, lefthook gitleaks hook, `.gitignore`, and `.gitattributes`. `infra/docker-compose.yml` runs Postgres, Redis, and S3 (SeaweedFS). App CI builds Docker images and pushes them to GHCR on `main`; the backend publishes `openapi.json`, and the frontend generates its client from a pinned copy. All checks pass locally. Remaining: a first green CI run in each repository, and the first backend-commit pin of the OpenAPI copy (frontend repo, `openapi/`). |
+| 1 | Repository scaffold (frontend, backend, infra, CI) | Done | 2026-12-02: three repositories on GitHub (root docs and infra, frontend, backend), each with its own CI, lefthook gitleaks hook, `.gitignore`, and `.gitattributes`. `infra/docker-compose.yml` runs Postgres, Redis, and S3 (SeaweedFS). App CI builds Docker images and pushes them to GHCR on `main`; the backend publishes `openapi.json`, and the frontend generates its client from a pinned copy. All checks pass locally, and the latest `main` CI run is green in all three repositories (root `33fd948`, frontend `1e1dc9b`, backend `2d5d7ff`). Follow-up: the OpenAPI copy (frontend repo, `openapi/`) is pinned from a local export; re-pin it from a backend CI artifact with the next backend API change. |
 | 2 | Database schema, migrations, RLS | Not started | |
 | 3 | Tenant context (`withTenant`) and cross-tenant tests | Not started | |
 | 4 | Auth: login, OTP, sessions, rate limits, lockout, MFA, consent | Not started | |
