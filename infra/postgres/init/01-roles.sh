@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
 # Runs once, when the db volume is first created.
-# tasktracker_owner owns the database and runs migrations. app_user only gets data privileges,
-# so RLS applies to it and it can never alter or own tables (PROJECT_SPEC.md Section 6.3).
+# tasktracker_owner owns the database and runs migrations. app_user owns nothing and is not a superuser,
+# so RLS applies to it and it can never alter tables (PROJECT_SPEC.md Section 6.3). Its table privileges
+# come only from the backend's migrations (app_user_privileges and later), never from default privileges.
+# Mirrors the backend repo's scripts/provision-database.sql, plus CREATEDB for local development.
 set -euo pipefail
 
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname postgres \
   -v db="$TASKTRACKER_DB" \
   -v owner_password="$OWNER_DB_PASSWORD" \
   -v app_password="$APP_DB_PASSWORD" <<'SQL'
--- CREATEDB lets `prisma migrate dev` create its shadow database. Local development only.
+-- CREATEDB lets `prisma migrate dev` create its shadow database and the backend's integration tests create
+-- a fresh database per run. Local development and CI only.
 CREATE ROLE tasktracker_owner LOGIN CREATEDB PASSWORD :'owner_password';
 CREATE ROLE app_user LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD :'app_password';
 CREATE DATABASE :"db" OWNER tasktracker_owner;
@@ -22,9 +25,4 @@ GRANT CONNECT, TEMPORARY ON DATABASE :"db" TO app_user;
 ALTER SCHEMA public OWNER TO tasktracker_owner;
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
 GRANT USAGE ON SCHEMA public TO app_user;
-
-ALTER DEFAULT PRIVILEGES FOR ROLE tasktracker_owner IN SCHEMA public
-  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO app_user;
-ALTER DEFAULT PRIVILEGES FOR ROLE tasktracker_owner IN SCHEMA public
-  GRANT USAGE, SELECT ON SEQUENCES TO app_user;
 SQL
