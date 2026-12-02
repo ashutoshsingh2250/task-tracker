@@ -1,0 +1,50 @@
+name: CI
+
+# Root repository: docs and infra only. frontend/ and backend/ are separate repositories with their own CI.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Third-party actions are pinned to commit SHAs. The comment names the release.
+jobs:
+  lint:
+    name: Lint workflows and Compose
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: actionlint
+        run: docker run --rm -v "$GITHUB_WORKSPACE:/repo" --workdir /repo rhysd/actionlint:1.7.12 -color
+      - name: Compose file is valid
+        # Placeholders only satisfy the required-variable checks. Nothing is started.
+        env:
+          POSTGRES_SUPERUSER_PASSWORD: placeholder
+          OWNER_DB_PASSWORD: placeholder
+          APP_DB_PASSWORD: placeholder
+          REDIS_PASSWORD: placeholder
+          S3_ACCESS_KEY: placeholder
+          S3_SECRET_KEY: placeholder
+        run: docker compose -f infra/docker-compose.yml config --quiet
+
+  secret-scan:
+    name: Secret scan
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: gitleaks
+        run: >-
+          docker run --rm -v "$GITHUB_WORKSPACE:/repo" --entrypoint sh
+          ghcr.io/gitleaks/gitleaks:v8.30.1
+          -c 'git config --global --add safe.directory /repo && gitleaks git /repo --redact --verbose'
