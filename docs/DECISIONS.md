@@ -8,8 +8,11 @@ None.
 
 ## Accepted
 
-**2026-12-02: Local app folders are named after their repositories.**
-Approved by the owner after the first push. `frontend/` and `backend/` were renamed to `task-tracker-frontend/` and `task-tracker-backend/`, so a fresh `git clone` gives the right folder without a target argument. The root `.gitignore` and every path in the docs (`PROJECT_SPEC.md`, `docs/DESIGN.md`, `AGENTS.md`, `README.md`, this log, `docs/PHASES.md`, and both app `AGENTS.md` files) were updated. Older entries below use the new paths too. No code depended on the folder names, because the apps refer only to `../` (the root repository).
+**2026-12-02: Local app folders are named after their repositories, and docs name code by repo.**
+Approved by the owner after the first push. The local folders `frontend` and `backend` were renamed to `task-tracker-frontend` and `task-tracker-backend`, so a plain `git clone` of each repository gives the right folder.
+- Docs name code locations by repository and a path from that repository's root, for example "backend repo, `src/geo`" and "frontend repo, `components/slide-track`". Folder names appear only where the local layout itself is the subject: the root `.gitignore`, the clone layout in `PROJECT_SPEC.md` Section 4 and `README.md`, setup commands, and the app `AGENTS.md` files. A doc path then stays correct whatever folder a repository is cloned into.
+- Updated: the root `.gitignore`, `.github/workflows/ci.yml` (comment), `AGENTS.md` in all three repositories, `README.md`, `PROJECT_SPEC.md`, `docs/DESIGN.md`, `docs/PHASES.md`, and earlier entries in this log. `infra/docker-compose.yml`, the Dockerfiles, the lefthook configs, the app workflows, and the `.env.example` files had no references to the folders. The apps refer only to `../` (the root repository), so no code changed.
+- Checked with `git grep -nE "(^|[^-])(frontend|backend)/"` in each repository, which returns nothing.
 
 **2026-12-02: Three git repositories instead of one.**
 Decided by the owner before the first commit. Reason: the frontend and backend are already separate deployables with separate `package.json` files and Dockerfiles. Separate repositories give each its own CI, history, access control, and image pipeline. They also make the HTTP contract the only coupling, which the mobile apps in Phase 3 depend on.
@@ -70,7 +73,7 @@ Jobs: backend (`prisma validate`, lint, typecheck, unit, e2e, build), frontend (
 - Health checks and memory limits on every service. Object storage was added later the same day (see the SeaweedFS entry).
 
 **2026-12-02: `NEXT_TELEMETRY_DISABLED=1`.**
-Set in `task-tracker-frontend/.env.example` and in CI. Next.js telemetry is anonymous, but the product does not send usage data to third parties without a decision. The Dockerfiles in deliverable 18 must set it too. Developers can also run `npx next telemetry disable` once per machine.
+Set in the frontend repo's `.env.example` and in CI. Next.js telemetry is anonymous, but the product does not send usage data to third parties without a decision. The Dockerfiles in deliverable 18 must set it too. Developers can also run `npx next telemetry disable` once per machine.
 
 **2026-12-02: Backend tests on Vitest, compiled by SWC.**
 Approved by the owner. Supersedes the earlier "Jest for backend tests" entry. NestJS 12 ships its packages as ESM only, and its CLI now generates Vitest. Under Jest (ESM mode through `--experimental-vm-modules`), unit tests passed but the e2e test failed: Jest's module loader rejects `@nestjs/throttler` (a CommonJS package) requiring the ESM-only `@nestjs/common` ("Cannot require() ES Module ... in a cycle"). Plain Node runs the same code without error. Tests are compiled by SWC through `unplugin-swc` 2.0.0 (MIT) and `@swc/core` 1.16.22 (Apache-2.0, already a dependency of `@nestjs/cli`), with Vite's own transform turned off (`oxc: false`), so the decorator metadata Nest's dependency injection needs comes from one well-known compiler. Unit and e2e tests are two Vitest projects in one config. The e2e suite checks real constructor injection in a controller and that the global throttler returns 429 after the limit. `PROJECT_SPEC.md` Sections 3, 14, and 16 and `AGENTS.md` were updated.
@@ -98,14 +101,14 @@ Approved by the owner. Schibsted Grotesk and Instrument Sans have no Devanagari 
 - Only packages that deliverable 1 needs are installed. TanStack Query, React Hook Form, Zod (frontend), react-leaflet, Sentry, React Testing Library, `@nestjs/schedule`, the S3 client, Argon2, and otplib are added with the deliverables that use them.
 - Each app has `.npmrc` with `save-exact=true`. `engines.node` is `>=22.12.0`.
 
-**2026-12-02: Slide track lives at `task-tracker-frontend/components/slide-track`.**
-Approved by the owner. `DESIGN.md` Section 11 said `task-tracker-frontend/src/components/slide-track`, but the repository layout in `PROJECT_SPEC.md` Section 4 has no `src/` folder in the frontend. `DESIGN.md` Section 11 now matches the spec.
+**2026-12-02: Slide track lives in the frontend repo, `components/slide-track`.**
+Approved by the owner. `DESIGN.md` Section 11 put it under `src/components/slide-track` in the frontend, but the repository layout in `PROJECT_SPEC.md` Section 4 has no `src/` folder in the frontend. `DESIGN.md` Section 11 now matches the spec.
 
 **2026-12-02: Middle-dot separators removed from `DESIGN.md`.**
 Approved by the owner. Section 8 forbids middle dots, but the layout sketches (Sections 5.1 and 5.2) and the slide-track confirmation text (Section 6) used them. They now use commas ("Tue 2 Dec, Pune Plant 2"). The Section 8 copy examples were updated to match, including the "Checked in" toast.
 
 **2026-12-02: One `.env.example` per app.**
-Approved by the owner. `task-tracker-backend/.env.example` and `task-tracker-frontend/.env.example` each list their own variable names. The root `.env.example` was removed from `PROJECT_SPEC.md` Section 4, and `README.md` now points to the per-app files. This keeps the two apps independent, as `AGENTS.md` requires.
+Approved by the owner. The backend repo and the frontend repo each have a `.env.example` at their root that lists their own variable names. The root `.env.example` was removed from `PROJECT_SPEC.md` Section 4, and `README.md` now points to the per-app files. This keeps the two apps independent, as `AGENTS.md` requires.
 
 **2026-12-02: Timestamps on every tenant-scoped model in `PROJECT_SPEC.md` Section 6.2.**
 Approved by the owner. `Site`, `Geofence`, `User`, `AttendanceDay`, and `Task` gained `createdAt` and `updatedAt` (`timestamptz`) to match the Section 6.1 convention. `Punch` and `AuditLog` are append-only, so they have `createdAt` only. Section 6.1 now states this exception. `Punch` gained `tenant` and `user` relations, with back-relations `Tenant.punches` and `User.punches` so the schema is valid Prisma.
@@ -113,7 +116,7 @@ Approved by the owner. `Site`, `Geofence`, `User`, `AttendanceDay`, and `Task` g
 **2026-12-02: Placeholder `docs/API.md` and `docs/RUNBOOK.md` created.**
 Approved by the owner. Both are referenced by the spec and `AGENTS.md`. Each holds a "to be completed in Phase 1" note until the related deliverables are built.
 
-**2026-12-02: Project layout is `task-tracker/` with `task-tracker-frontend/` and `task-tracker-backend/`.**
+**2026-12-02: The frontend and backend are separate applications.** *(Later the same day each became its own repository, see "Three git repositories".)*
 Two separate applications with separate `package.json` files, deployed as separate containers. The frontend talks to the backend only over HTTP. This keeps the mobile apps in Phase 3 free to reuse the API, and avoids a shared-code coupling that is hard to undo later.
 
 **2026-12-02: Frontend is Next.js (App Router) with TypeScript and Tailwind CSS v4.**

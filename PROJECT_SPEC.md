@@ -47,7 +47,7 @@ Users reach the product as a Progressive Web App (PWA) on desktop, tablet, and m
 | PWA | Serwist (`@serwist/turbopack`) | Turbopack integration for Next.js 16. `next-pwa` is unmaintained; do not use it |
 | Frontend tests | Vitest, React Testing Library, Playwright | Playwright runs the punch flow with mocked geolocation on a mobile profile |
 | Backend framework | **NestJS** (latest stable at scaffold time) | Modules, guards, interceptors, and pipes |
-| Backend ORM | **Prisma ORM** with PostgreSQL | Schema in `task-tracker-backend/prisma/schema.prisma`. Migrations committed |
+| Backend ORM | **Prisma ORM** with PostgreSQL | Schema in the backend repo, `prisma/schema.prisma`. Migrations committed |
 | Database | PostgreSQL 16, self-hosted in Docker | Row-Level Security (RLS) for tenant isolation |
 | Validation | class-validator and class-transformer on DTOs; Zod for env config | |
 | API docs | @nestjs/swagger, OpenAPI at `/api/v1/docs` | Used to generate the frontend client |
@@ -151,7 +151,7 @@ task-tracker/                      # repository: task-tracker
         └── healthcheck.sh
 ```
 
-**API contract across repositories.** Backend CI exports `openapi.json` from the built app and publishes it as the `openapi-<commit>` artifact. The frontend commits a pinned copy in `task-tracker-frontend/openapi/` together with the backend commit it came from and its SHA-256, and generates its client from that copy only. Frontend CI fails if the copy does not match its hash or the generated client is out of date. A change that spans both apps lands in the backend first, and the frontend then pulls the new pin.
+**API contract across repositories.** Backend CI exports `openapi.json` from the built app and publishes it as the `openapi-<commit>` artifact. The frontend commits a pinned copy (frontend repo, `openapi/`) together with the backend commit it came from and its SHA-256, and generates its client from that copy only. Frontend CI fails if the copy does not match its hash or the generated client is out of date. A change that spans both apps lands in the backend first, and the frontend then pulls the new pin.
 
 Each backend module contains `*.module.ts`, `*.controller.ts`, `*.service.ts`, `*.repository.ts` (Prisma calls only), `dto/`, and `*.spec.ts`. Modules do not import another module's repository. They call the other module's service.
 
@@ -493,7 +493,7 @@ Format `resource:action`. Examples: `users:read`, `users:write`, `attendance:rea
 13. **Enqueue** a job to recompute `AttendanceDay` for the work date.
 14. **Notify** the manager if the punch is flagged, per tenant notification settings.
 
-The evaluation logic lives in pure functions under `task-tracker-backend/src/geo` with unit tests. The service orchestrates them.
+The evaluation logic lives in pure functions in the backend repo, `src/geo`, with unit tests. The service orchestrates them.
 
 #### 8.3.3 Time Rules
 
@@ -665,7 +665,7 @@ The evaluation logic lives in pure functions under `task-tracker-backend/src/geo
 - **Performance:** API p95 under 300 ms for standard reads and writes at pilot scale. Reports run as jobs and return a job ID.
 - **Scale targets:** 500 concurrent users per tenant, 50 tenants on the pilot host, then scale out.
 - **Observability:** structured logs with request IDs, health endpoints, Sentry, and basic metrics (request rate, errors, latency, queue depth, DB connections).
-- **Test coverage targets:** 90% for `task-tracker-backend/src/geo` and attendance evaluation; 70% overall backend; 70% overall frontend for feature code.
+- **Test coverage targets:** 90% for geo logic (backend repo, `src/geo`) and attendance evaluation; 70% overall backend; 70% overall frontend for feature code.
 
 ---
 
@@ -722,7 +722,7 @@ Every service has `restart: unless-stopped`, a health check where applicable, an
 
 ### 13.6 Configuration
 
-All configuration comes from environment variables, validated at startup by a Zod schema in `task-tracker-backend/src/config` and in `task-tracker-frontend/lib/env.ts`. An app refuses to start if a required value is missing or malformed. Startup logs list variable names only, never values.
+All configuration comes from environment variables, validated at startup by a Zod schema in the backend repo, `src/config`, and in the frontend repo, `lib/env.ts`. An app refuses to start if a required value is missing or malformed. Startup logs list variable names only, never values.
 
 Backend variables (names only, values in the host environment or Docker secrets):
 
@@ -777,7 +777,7 @@ Build in order. Each phase has deliverables and acceptance criteria. Do not star
 
 **Deliverables**
 
-1. **Repository scaffold.** Three repositories (Section 4): the root repository with docs and `infra/` compose for local development, `task-tracker-frontend/` (Next.js, Tailwind tokens from DESIGN.md, next-intl, Serwist, Vitest, Playwright), and `task-tracker-backend/` (NestJS, Prisma, Vitest, pino, Swagger, throttler, BullMQ). Each has a gitleaks pre-commit hook (lefthook) and its own GitHub Actions CI. The app repositories run lint, typecheck, test, build, secret scan, and dependency audit, and build a Docker image that is pushed to GHCR tagged with the Git SHA on `main`. Backend CI publishes `openapi.json` as an artifact, and the frontend generates its API client from a pinned copy.
+1. **Repository scaffold.** Three repositories (Section 4): the root repository with docs and `infra/` compose for local development, the frontend repo (Next.js, Tailwind tokens from DESIGN.md, next-intl, Serwist, Vitest, Playwright), and the backend repo (NestJS, Prisma, Vitest, pino, Swagger, throttler, BullMQ). Each has a gitleaks pre-commit hook (lefthook) and its own GitHub Actions CI. The app repositories run lint, typecheck, test, build, secret scan, and dependency audit, and build a Docker image that is pushed to GHCR tagged with the Git SHA on `main`. Backend CI publishes `openapi.json` as an artifact, and the frontend generates its API client from a pinned copy.
 2. **Database.** Prisma schema for all Phase 1 models in Section 6. Initial migration. RLS migration for every tenant-scoped table. Migration test that checks RLS is enabled and forced. `app_user` role separate from the migration owner.
 3. **Tenant context.** `PrismaService.withTenant` and the cross-tenant test suite.
 4. **Auth.** Password login, OTP, server-side sessions, rate limits, lockout, TOTP MFA, consent capture.
@@ -895,9 +895,9 @@ Build in order. Each phase has deliverables and acceptance criteria. Do not star
 - **End-to-end (Playwright):** login, admin setup, punch in and out on a mobile profile with mocked geolocation, task creation, leave request and approval, offline punch sync.
 - **Security:** cross-tenant attempts, permission matrix, rate limits, secret and dependency scans.
 - **Load:** k6 or Artillery against staging before each phase acceptance, to confirm pilot-scale targets.
-- **Data:** deterministic seeds in `task-tracker-backend/prisma/seed.ts`. No real personal data in tests.
+- **Data:** deterministic seeds in the backend repo, `prisma/seed.ts`. No real personal data in tests.
 
-Geo test vectors live in `task-tracker-backend/src/geo/__tests__`: known coordinate distances, points on the radius boundary, antimeridian crossing, and accuracy edge cases.
+Geo test vectors live in the backend repo, `src/geo/__tests__`: known coordinate distances, points on the radius boundary, antimeridian crossing, and accuracy edge cases.
 
 ---
 
@@ -919,16 +919,16 @@ Geo test vectors live in `task-tracker-backend/src/geo/__tests__`: known coordin
 ## 18. Agent Kickoff Prompts
 
 **Phase 1, step 1 (scaffold only):**
-> Read `AGENTS.md`, `PROJECT_SPEC.md` sections 3, 4, and 14 (Phase 1, deliverable 1), and `docs/DESIGN.md`. Create the `task-tracker-frontend/` Next.js app and the `task-tracker-backend/` NestJS app as separate projects with their own `package.json`, with the stack in Section 3. Pin exact versions and record them in `docs/DECISIONS.md`. Add lint, typecheck, and a passing placeholder test to each. Do not implement features. Summarize what you created and the versions you pinned.
+> Read `AGENTS.md`, `PROJECT_SPEC.md` sections 3, 4, and 14 (Phase 1, deliverable 1), and `docs/DESIGN.md`. Create the Next.js app in the frontend repo and the NestJS app in the backend repo as separate projects with their own `package.json`, with the stack in Section 3. Pin exact versions and record them in `docs/DECISIONS.md`. Add lint, typecheck, and a passing placeholder test to each. Do not implement features. Summarize what you created and the versions you pinned.
 
 **Phase 1, database and tenant isolation:**
 > Read `PROJECT_SPEC.md` sections 6 and 7.3. Create the Prisma schema for the models in 6.2, the initial migration, and the RLS migration for every tenant-scoped table. Implement `PrismaService.withTenant`. Write the migration test that asserts RLS is enabled and forced on every tenant table, and the cross-tenant test for the `Punch` model. Do not implement endpoints yet.
 
 **Phase 1, attendance backend:**
-> Read `PROJECT_SPEC.md` section 8.3 fully. Implement the punch endpoint and the evaluation in 8.3.2 in `task-tracker-backend/src/geo` (pure functions) and `task-tracker-backend/src/modules/attendance`. Write unit tests for the geo functions and the evaluation rules first. Then write integration tests for idempotency, state checks, and the outside-fence policy. Do not touch the frontend.
+> Read `PROJECT_SPEC.md` section 8.3 fully. Implement the punch endpoint and the evaluation in 8.3.2 in the backend repo, `src/geo` (pure functions) and `src/modules/attendance`. Write unit tests for the geo functions and the evaluation rules first. Then write integration tests for idempotency, state checks, and the outside-fence policy. Do not touch the frontend.
 
 **Phase 1, Today screen and slide track:**
-> Read `docs/DESIGN.md` fully, especially Sections 2, 6, and 9, and `PROJECT_SPEC.md` sections 8.3.1 and 11. Plan the Today screen first (one paragraph and an ASCII layout), check it against the Section 9 list, then build it in `task-tracker-frontend/`. Build the slide track as its own component with unit tests for threshold, keyboard, and reduced motion. Use design tokens only.
+> Read `docs/DESIGN.md` fully, especially Sections 2, 6, and 9, and `PROJECT_SPEC.md` sections 8.3.1 and 11. Plan the Today screen first (one paragraph and an ASCII layout), check it against the Section 9 list, then build it in the frontend repo. Build the slide track as its own component with unit tests for threshold, keyboard, and reduced motion. Use design tokens only.
 
 **Start Phase 2:**
 > Phase 1 is accepted. Read `PROJECT_SPEC.md` section 14, Phase 2, and `docs/PHASES.md`. Propose a milestone plan in small reviewable steps, with the order and reasons. Wait for approval before writing code.

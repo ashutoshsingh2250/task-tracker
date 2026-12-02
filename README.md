@@ -25,7 +25,7 @@ task-tracker/                 repository task-tracker: docs, infra, agent rules
 └── PROJECT_SPEC.md
 ```
 
-Each repository has its own CI. The app repositories build a Docker image and push it to GitHub Container Registry, tagged with the Git SHA, on every `main` commit. Backend CI publishes `openapi.json` as an artifact, and the frontend generates its API client from a pinned copy in `task-tracker-frontend/openapi/`.
+Each repository has its own CI. The app repositories build a Docker image and push it to GitHub Container Registry, tagged with the Git SHA, on every `main` commit. Backend CI publishes `openapi.json` as an artifact, and the frontend generates its API client from a pinned copy (frontend repo, `openapi/`).
 
 ## Getting Started
 
@@ -44,7 +44,7 @@ npx lefthook@2.2.4 install
 (cd task-tracker-backend && npm install && npx lefthook install)
 ```
 
-Each app has its own `.env.example` (`task-tracker-backend/.env.example` and `task-tracker-frontend/.env.example`) listing variable names only. There is no root `.env.example`. The local services read `infra/.env`, created from `infra/.env.example`.
+The frontend repo and the backend repo each have a `.env.example` at their root, listing variable names only. There is no root `.env.example`. The local services read `infra/.env`, created from `infra/.env.example`.
 
 ```bash
 # 1. Start Postgres, Redis, and S3 object storage (bound to 127.0.0.1 only)
@@ -53,7 +53,7 @@ docker compose -f infra/docker-compose.yml --env-file infra/.env up -d --wait
 
 # 2. Backend
 cd task-tracker-backend
-cp .env.example .env         # task-tracker-backend/.env.example; fill in values, never commit .env
+cp .env.example .env         # backend repo; fill in values, never commit .env
 npm install
 npx prisma migrate dev
 npx prisma db seed
@@ -61,16 +61,16 @@ npm run start:dev
 
 # 3. Frontend (in a second terminal)
 cd task-tracker-frontend
-cp .env.example .env.local   # task-tracker-frontend/.env.example; never commit .env.local
+cp .env.example .env.local   # frontend repo; never commit .env.local
 npm install
 npm run dev
 ```
 
-If Postgres, Redis, or another service already uses port 5432, 6379, or 8333 on your machine, set `DB_HOST_PORT`, `REDIS_HOST_PORT`, or `S3_HOST_PORT` in `infra/.env` and use the same port in `task-tracker-backend/.env`. The S3 endpoint is `http://localhost:8333`, and S3 clients must use path-style requests (`forcePathStyle: true`). Postgres creates the roles only when its volume is first created, so after changing the passwords run `docker compose -f infra/docker-compose.yml down -v` (this deletes local data) and start again.
+If Postgres, Redis, or another service already uses port 5432, 6379, or 8333 on your machine, set `DB_HOST_PORT`, `REDIS_HOST_PORT`, or `S3_HOST_PORT` in `infra/.env` and use the same port in the backend repo's `.env`. The S3 endpoint is `http://localhost:8333`, and S3 clients must use path-style requests (`forcePathStyle: true`). Postgres creates the roles only when its volume is first created, so after changing the passwords run `docker compose -f infra/docker-compose.yml down -v` (this deletes local data) and start again.
 
 To run the Playwright tests while another app uses port 3000, set `PLAYWRIGHT_PORT` (for example `3100`).
 
-To update the frontend's API client after a backend change merges, pin that backend commit's CI artifact and regenerate (needs the GitHub CLI): `BACKEND_REPO=<owner>/task-tracker-backend npm run api:pull -- --sha <backend commit>`, then `npm run api:generate`. For local work against an unmerged backend, use `npm run api:pull -- --file ../task-tracker-backend/openapi.json` after `npm run build && npm run openapi:export` in `task-tracker-backend/`.
+To update the frontend's API client after a backend change merges, pin that backend commit's CI artifact and regenerate (needs the GitHub CLI): `BACKEND_REPO=<owner>/task-tracker-backend npm run api:pull -- --sha <backend commit>`, then `npm run api:generate`. For local work against an unmerged backend, use `npm run api:pull -- --file ../task-tracker-backend/openapi.json` after `npm run build && npm run openapi:export` in the backend repo.
 
 The app runs at `http://localhost:3000`. The API runs at `http://localhost:4000/api/v1`, with Swagger at `/api/v1/docs`.
 
@@ -84,4 +84,4 @@ The app runs at `http://localhost:3000`. The API runs at `http://localhost:4000/
 
 ## Status
 
-Phase 1 is in progress: the three repositories and the `task-tracker-frontend/` and `task-tracker-backend/` scaffolds exist. See `docs/PHASES.md`.
+Phase 1 is in progress: the three repositories and the frontend and backend scaffolds exist. See `docs/PHASES.md`.

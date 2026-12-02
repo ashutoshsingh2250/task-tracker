@@ -18,7 +18,7 @@ Before any work, read in this order:
 ## Golden Rules
 
 1. **One phase, one step at a time.** Work only on the step you were asked to do. Phases are in `PROJECT_SPEC.md` Section 14. Do not start the next phase or step without an explicit instruction.
-2. **Keep the two apps separate.** `task-tracker-frontend/` and `task-tracker-backend/` are separate repositories with their own `package.json`, tests, Dockerfile, and CI. The frontend talks to the backend only through the HTTP API. Do not import backend source into the frontend or the reverse. The frontend's API client is generated from a pinned copy of the backend's OpenAPI document (`task-tracker-frontend/openapi/`), which is updated only with `npm run api:pull`. A change that spans repositories is one pull request per repository, merged backend first.
+2. **Keep the two apps separate.** The frontend repo and the backend repo each have their own `package.json`, tests, Dockerfile, and CI. The frontend talks to the backend only through the HTTP API. Do not import backend source into the frontend or the reverse. The frontend's API client is generated from a pinned copy of the backend's OpenAPI document (frontend repo, `openapi/`), which is updated only with `npm run api:pull`. A change that spans repositories is one pull request per repository, merged backend first.
 3. **Spec wins.** If a request conflicts with the spec, stop and ask. If the spec is silent, choose the smallest reasonable option and log it in `docs/DECISIONS.md` with the date and reason.
 4. **Server is authoritative.** Time, permissions, geofence evaluation, and attendance status are decided on the backend. Never trust client-supplied validity, roles, or tenant IDs.
 5. **Tenant isolation is non-negotiable.** Every tenant-scoped Prisma model has `tenantId` and an RLS policy in a migration. Tenant data is only accessed through `PrismaService.withTenant`. Every new module needs a cross-tenant test.
@@ -46,7 +46,7 @@ Before any work, read in this order:
 - Controllers map HTTP to services. Business logic lives in services. Prisma calls live in repositories.
 - DTOs use class-validator with `whitelist` and `forbidNonWhitelisted`.
 - Errors are domain exception classes, mapped to RFC 9457 Problem Details by a global filter.
-- Geo logic (Haversine, geofence evaluation, flags) lives in `task-tracker-backend/src/geo` as pure functions with unit tests.
+- Geo logic (Haversine, geofence evaluation, flags) lives in the backend repo, `src/geo`, as pure functions with unit tests.
 - Background work goes to BullMQ processors in the worker entry point, never inside request handlers.
 - Logs use nestjs-pino with a request ID. Never log request bodies that include personal data.
 - Env config is validated at startup with Zod. The app refuses to start on invalid config.
@@ -59,7 +59,7 @@ Update these as the repo evolves. Run them before saying a task is done.
 # every repository, once per clone (Docker must be running; the hook runs gitleaks from its pinned image)
 npx lefthook install         # root repository: npx lefthook@2.2.4 install
 
-# task-tracker-backend/
+# backend repo
 npm install
 npm run start:dev            # API in watch mode
 npm run worker:dev           # BullMQ worker
@@ -73,7 +73,7 @@ npx prisma db seed           # deterministic test data
 npm run build
 npm run openapi:export       # writes openapi.json from the build (CI publishes it as an artifact)
 
-# task-tracker-frontend/
+# frontend repo
 npm install
 npm run dev                  # Next.js dev server on :3000
 npm run lint
@@ -86,7 +86,7 @@ npm run api:pull -- --file ../task-tracker-backend/openapi.json   # or pin a loc
 npm run api:verify           # pinned document matches its recorded hash
 npm run api:generate         # regenerate lib/api/generated from the pin
 
-# repo root (infra/)
+# root repo (infra/)
 cp infra/.env.example infra/.env                                     # once; set passwords
 docker compose -f infra/docker-compose.yml --env-file infra/.env up -d --wait   # Postgres, Redis, and S3 (SeaweedFS) for local dev
 ```
