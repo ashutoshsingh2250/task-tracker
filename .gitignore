@@ -1,0 +1,12 @@
+# Root repository: docs and infra. frontend/ and backend/ are separate repositories cloned into these folders.
+/frontend/
+/backend/
+
+# env files: only .env.example is committed
+.env*
+!.env.example
+
+# local lefthook overrides
+lefthook-local.yml
+
+.DS_Store
