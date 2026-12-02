@@ -185,5 +185,5 @@ These are the recognizable AI-generated and template defaults. Do not use them u
 
 - Define every token above as a CSS custom property on `:root` and a `[data-theme="dark"]` override. Tailwind theme values reference these variables. Do not hard-code hex values in components.
 - Keep component styles in one place per component. Watch CSS specificity when adding padding or margins between sections.
-- Build the slide track as its own component in `frontend/components/slide-track`, with unit tests for threshold, keyboard, and reduced-motion behavior.
+- Build the slide track as its own component in `task-tracker-frontend/components/slide-track`, with unit tests for threshold, keyboard, and reduced-motion behavior.
 - Before shipping a screen, compare it against Section 9. If any element matches a listed default, change it and note the change in the PR.

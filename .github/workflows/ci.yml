@@ -1,6 +1,6 @@
 name: CI
 
-# Root repository: docs and infra only. frontend/ and backend/ are separate repositories with their own CI.
+# Root repository: docs and infra only. task-tracker-frontend/ and task-tracker-backend/ are separate repositories with their own CI.
 on:
   push:
     branches: [main]
