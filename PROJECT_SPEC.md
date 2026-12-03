@@ -365,9 +365,43 @@ model AuditLog {
   createdAt   DateTime @default(now()) @db.Timestamptz   // append-only: no updatedAt
   @@index([tenantId, createdAt])
 }
+
+enum RoleScope {
+  TENANT        // the whole tenant
+  LEGAL_ENTITY  // one legal entity and its sites
+  SITE          // one site
+  DEPARTMENT    // one department and its teams
+  TEAM          // one team
+  SELF          // the assignee only
+  REPORTS       // the assignee's direct and indirect reports (User.managerId)
+}
+
+model Role {
+  id          String   @id @default(uuid()) @db.Uuid
+  tenantId    String   @db.Uuid
+  name        String
+  isSystem    Boolean  @default(false)
+  systemKey   String?  // TENANT_ADMIN, HR_ADMIN, SITE_ADMIN, MANAGER, EMPLOYEE; set exactly when isSystem
+  createdAt   DateTime @default(now()) @db.Timestamptz
+  updatedAt   DateTime @updatedAt @db.Timestamptz
+  @@unique([tenantId, name])
+  @@unique([tenantId, systemKey])
+}
+
+model RoleAssignment {
+  id        String    @id @default(uuid()) @db.Uuid
+  tenantId  String    @db.Uuid
+  userId    String    @db.Uuid
+  roleId    String    @db.Uuid
+  scope     RoleScope
+  scopeId   String?   @db.Uuid  // required for LEGAL_ENTITY, SITE, DEPARTMENT, TEAM; null for TENANT, SELF, REPORTS (CHECK)
+  createdAt DateTime  @default(now()) @db.Timestamptz
+  updatedAt DateTime  @updatedAt @db.Timestamptz
+  @@unique([tenantId, userId, roleId, scope, scopeId])  // NULLS NOT DISTINCT in the migration
+}
 ```
 
-Also defined in Phase 1 (fields per Section 8): `LegalEntity`, `Department`, `Team`, `Role`, `RolePermission`, `RoleAssignment`, `Shift`, `ShiftAssignment`, `Holiday`, `RegularizationRequest`, `LeaveType`, `LeaveBalance`, `LeaveRequest`, `TaskStatus`, `TaskComment`, `TaskAttachment`, `TaskWatcher`, `TaskActivity`, `TimeEntry`, `Notification`, `Session`, `PushSubscription`, and, for authentication (Section 8.1), `OtpCode` and `MfaRecoveryCode`.
+Also defined in Phase 1 (fields per Section 8): `LegalEntity`, `Department`, `Team`, `RolePermission`, `Shift`, `ShiftAssignment`, `Holiday`, `RegularizationRequest`, `LeaveType`, `LeaveBalance`, `LeaveRequest`, `TaskStatus`, `TaskComment`, `TaskAttachment`, `TaskWatcher`, `TaskActivity`, `TimeEntry`, `Notification`, `Session`, `PushSubscription`, and, for authentication (Section 8.1), `OtpCode` and `MfaRecoveryCode`.
 
 Every new tenant-scoped table, in any deliverable, gets RLS enabled and forced, the `tenant_isolation` policy, explicit grants to `app_user` in its migration, and coverage in the migration test (Section 6.3).
 
@@ -431,6 +465,17 @@ The `true` argument makes the setting transaction-local, so it cannot leak acros
 - **Manager:** own team and reporting lines.
 - **Employee:** own punches, tasks, leave, timesheets.
 
+A role is assigned to a user at a scope, which decides whose data its permissions reach. The scopes are:
+- `TENANT`: everyone in the tenant.
+- `LEGAL_ENTITY`: users at that entity's sites.
+- `SITE`: users at that site.
+- `DEPARTMENT`: users in that department.
+- `TEAM`: users in that team.
+- `SELF`: the assignee only.
+- `REPORTS`: the assignee's direct and indirect reports, following `User.managerId`.
+
+A user can hold several assignments and reaches the union of their scopes. A broader scope covers a narrower one in the same tree: tenant covers everything, a legal entity covers its sites, and a department covers its teams.
+
 ### 7.2 Permission Keys
 
 Format `resource:action`. Examples: `users:read`, `users:write`, `attendance:read`, `attendance:write`, `attendance:approve`, `attendance:export`, `geofences:write`, `tasks:read`, `tasks:write`, `tasks:assign`, `leave:read`, `leave:approve`, `reports:read`, `reports:export`, `roles:manage`, `audit:read`, `settings:write`, `billing:manage`.
@@ -439,8 +484,16 @@ Format `resource:action`. Examples: `users:read`, `users:write`, `attendance:rea
 
 - Each controller route declares its permission with a `@RequirePermission('attendance:write')` decorator, enforced by a global guard.
 - A test enumerates all registered routes and fails if any route lacks a permission decorator, except routes explicitly marked `@Public()`.
-- Scope checks (self, team, site, legal entity, tenant) run in the service layer on every read and write.
+- A route without a permission decorator or `@Public()` is also denied at runtime by the global guard, not only caught by the test.
+- Scope checks (the scopes in Section 7.1) run in the service layer on every read and write.
 - A manager of Team A cannot read Team B's data, even with a valid session.
+- A user cannot grant a permission they do not hold, and cannot assign a role outside their own scope.
+- System roles are immutable. Tenants edit copies.
+- The last active Tenant Admin cannot be removed or demoted.
+- Nobody can approve or reject their own request (regularization, leave, timesheet), even with tenant or site scope. Such a request goes to the next eligible approver.
+- `attendance:write` covers only the caller's own punches and regularization requests. The punch endpoint takes the user from the session, never from the request body.
+- A minimal directory endpoint (id and display name) for all authenticated users is built in deliverable 7, separate from `users:read`. `users:read` for managers returns a limited projection; HR and admins get full profiles.
+- The leave calendar shows availability without leave type or reason, except to the person, their approvers, and HR.
 - Hiding a button in the frontend is not enforcement.
 
 ---
@@ -463,7 +516,7 @@ Format `resource:action`. Examples: `users:read`, `users:write`, `attendance:rea
 - Concurrent session limit per user (default 5).
 - Rate limits: 5 failed attempts per 15 minutes per account and per IP on login and OTP.
 - Account lockout after repeated failures, with admin unlock.
-- TOTP MFA per user, enforceable per tenant. TOTP secret is encrypted at the application layer.
+- TOTP MFA per user. TOTP secret is encrypted at the application layer. Enforcing MFA per tenant is Phase 2 (Section 10.2).
 - MFA includes single-use recovery codes, stored hashed. A session created before MFA verification can call only the MFA verification endpoint until it is verified.
 - The Next.js middleware checks cookie presence for route protection only. The backend is the authority for every request.
 
@@ -762,6 +815,7 @@ GEO_OUTSIDE_FENCE_DEFAULT    # FLAG | BLOCK | ALLOW
 GEO_ACCURACY_THRESHOLD_M     # 100
 SMTP_HOST
 SMTP_PORT
+SMTP_FROM                    # sender address, for example no-reply@example.com
 SMTP_USER_FILE
 SMTP_PASS_FILE
 SENTRY_DSN
