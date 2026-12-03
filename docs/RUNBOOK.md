@@ -1,5 +1,65 @@
 # Runbook
 
-To be completed in Phase 1.
+Deploy, migrations, backup, restore, and incident steps come with deliverable 18 (`PROJECT_SPEC.md` Sections 13 and 14). This file currently covers secrets, account operations (deliverable 4), and tenants and roles (deliverable 5).
 
-This file will cover deploy, migrations, backup, restore, restore-test results, and incident steps. Requirements are in `PROJECT_SPEC.md` Sections 13 and 14 (Phase 1, deliverable 18).
+## Creating a tenant
+
+Backend repo, after `npm run build`. Uses `MIGRATION_DATABASE_URL` (the owner role):
+
+```
+npm run tenant:create -- --name "<name>" --slug <slug> --timezone <IANA timezone> --admin-email <email> --admin-name "<name>"
+```
+
+This creates the tenant, its five system roles, and the first user as an invited Tenant Admin. The admin then opens `/t/<slug>/login`, chooses "Forgot password", and the reset code sets the password and activates the account.
+
+## System roles and Tenant Admins
+
+- **Backfill or repair:** `npm run roles:sync` (owner role) creates any missing system role in every tenant and resets drifted permissions to the code's definition. It also gives every active or invited user without it the Employee role at self scope. Each change is audited as `SYSTEM`. It is safe to run repeatedly. Run it once after deploying deliverable 5 to a database with existing tenants.
+- **No Tenant Admin:** the command warns about each tenant without one. Run `npm run roles:sync -- --tenant <slug> --admin-email <email>` to make an existing user the Tenant Admin.
+- **Lost the last admin:** the API refuses to remove the last active Tenant Admin. If the account is unusable (left the company, lost MFA), use the command above for another user. Confirm the request through a channel other than the account.
+
+## Secret files
+
+The backend reads secrets from files named by `*_FILE` variables, never from the variables themselves. The app refuses to start if a file is missing or the wrong size, and the error names the variable, not the value. Generate each value once per environment, and never paste it into chat, tickets, or logs.
+
+| Variable | Content | Generate |
+|---|---|---|
+| `SESSION_SECRET_FILE` | at least 32 random bytes | `openssl rand -base64 48 > session_secret` |
+| `MFA_ENCRYPTION_KEY_FILE` | exactly 32 bytes, base64 | `openssl rand -base64 32 > mfa_encryption_key` |
+
+- **Locally**, keep them in the backend repo's `.secrets/` folder (ignored by git and Docker) and point `.env` at them, for example `SESSION_SECRET_FILE=.secrets/session_secret`. In production they are Docker secrets.
+- **The session secret** keys the hashes of session tokens, OTPs, recovery codes, and rate-limit keys. Changing it signs everyone out and voids open reset codes and all recovery codes. Users with MFA keep their authenticator but need new recovery codes.
+- **The MFA key** encrypts TOTP secrets. Losing or changing it makes every enrolled authenticator unusable until MFA is reset for those users. Back it up with the database backups, but store it separately.
+
+## Unlocking an account
+
+An account locks after 10 consecutive failed password or MFA checks. All its sessions end, and an `auth.lockout` audit row is written. The lock clears on its own 30 minutes after it was set. The next login attempt after that unlocks it with an `auth.account_unlocked` row (actor `SYSTEM`, `source: auto-unlock`). A tenant can change the delay with `settings.lockout.autoUnlockMinutes` (0 to 1440). 0 means only a manual unlock clears it.
+
+To unlock now (backend repo, after `npm run build`; uses `DATABASE_URL`):
+
+```
+npm run user:unlock -- --tenant <slug> --email <email>
+```
+
+- **Exit codes:** 0 means unlocked or not locked. 1 means a configuration error, or no such user in an active tenant. 2 means bad arguments.
+- **Effect:** the command clears the lock and the failure count, and writes `auth.account_unlocked` with `source: cli`.
+- **Admin endpoint:** `POST /api/v1/admin/users/<id>/unlock`, for users with `users:write` reaching that user (`source: admin`).
+- **Before unlocking at a user's request,** confirm who is asking through a channel other than the account itself. A lockout may mean someone else is guessing.
+
+A password reset does not clear a lock.
+
+## Resetting MFA
+
+A user who lost their authenticator and recovery codes needs an MFA reset: `POST /api/v1/admin/users/<id>/mfa-reset`, by someone with `users:write` reaching them. It turns MFA off, deletes recovery codes, and signs the user out everywhere, and the user enrolls again after signing in. The worker emails the user a notice. If Redis is down when the reset happens, the reset still applies, but the notice is not sent: the API logs `MFA reset notice for user <id> not queued`, so tell the user directly. Confirm the person's identity outside the account first: this removes the second factor.
+
+## Rate limits and lockout behavior
+
+- **Limits:** 5 failed attempts per 15 minutes per account, and per client IP, on login, MFA codes, and reset codes. Every reset request counts, not just failures. Over the limit, the response is 429 with `Retry-After`. These counters are in Redis and expire on their own. There is nothing to clear by hand.
+- **When Redis is down,** login, password reset, and MFA return 503 `rate-limit-unavailable`. They are refused, not let through. Signed-in users keep working: other routes are served without the global limit, and each such request logs `Rate limit store unavailable; <method> <path> served without the global limit` at error level. OTP emails are not sent, because the queue is in Redis too. Restore Redis, and requests recover without a restart. The API logs `Redis unavailable` once and `Redis connection restored` once.
+
+## OTP codes
+
+- **Codes:** password reset codes are 6 digits, valid for 10 minutes, single use, and allow 5 wrong tries. A new request replaces the previous code.
+- **Delivery:** the worker generates and sends the code, so the worker must be running for codes to go out. A failed send is retried 3 times. After that the user requests a new code.
+- **Secrecy:** codes are never logged or stored in plain text. The database holds only a hash, and the queue job holds only the record id. Support cannot look up a code. The user requests a new one.
+- **Local development:** email goes to Mailpit (`infra/docker-compose.yml`). The inbox is at `http://127.0.0.1:8025`.
