@@ -990,11 +990,22 @@ Geo test vectors live in the backend repo, `src/geo/__tests__`: known coordinate
 
 ## 18. Agent Kickoff Prompts
 
+These are the prompts as they were run. Adapt repo names and step numbers, and always append 'Do not commit' for a review step.
+
 **Phase 1, step 1 (scaffold only):**
 > Read `AGENTS.md`, `PROJECT_SPEC.md` sections 3, 4, and 14 (Phase 1, deliverable 1), and `docs/DESIGN.md`. Create the Next.js app in the frontend repo and the NestJS app in the backend repo as separate projects with their own `package.json`, with the stack in Section 3. Pin exact versions and record them in `docs/DECISIONS.md`. Add lint, typecheck, and a passing placeholder test to each. Do not implement features. Summarize what you created and the versions you pinned.
 
 **Phase 1, database and tenant isolation:**
 > Read `PROJECT_SPEC.md` sections 6 and 7.3. Create the Prisma schema for the models in 6.2, the initial migration, and the RLS migration for every tenant-scoped table. Implement `PrismaService.withTenant`. Write the migration test that asserts RLS is enabled and forced on every tenant table, and the cross-tenant test for the `Punch` model. Do not implement endpoints yet.
+
+**Phase 1, authentication:**
+> Read `PROJECT_SPEC.md` sections 7.3, 8.1, 9, and 10.1 and the auth entries in `docs/DECISIONS.md`. Work only in the backend repo, on deliverable 4. Build login by tenant slug (narrow `SECURITY DEFINER` lookup), Argon2id passwords with the documented policy, server-side sessions with `<tenantId>.<random>` tokens (hash stored, `__Host-` cookie when Secure), the Origin/Referer check, OTP through an `OtpSender` interface (email only, Mailpit locally), password reset, lockout with automatic unlock, TOTP MFA with recovery codes, consent capture, a global auth guard with `@Public()`, and audit entries. Auth routes fail closed if Redis is down. Any new table gets RLS, FORCE, the policy, explicit grants, and migration-test coverage. Test for identical errors on unknown versus wrong credentials, lockout, rate limiting with spoofed forwarding headers, session expiry and limits, CSRF, and the MFA gate. Do not commit.
+
+**Phase 1, RBAC:**
+> Read `PROJECT_SPEC.md` sections 7, 8.2, and 9. Work only in the backend repo, on deliverable 5. Build the typed permission catalog, per-tenant system roles (seeded by `tenant:create` and a backfill), `@RequirePermission`, `@AnyAuthenticated`, and `@Public` markers enforced by a global guard that denies unmarked routes at runtime, a route-coverage test, one scope resolver for all scopes in Section 7.1, admin endpoints for roles and assignments (plus user unlock and MFA reset), and effective permissions on `/auth/me`. Enforce no escalation, immutable system roles, last-Tenant-Admin protection, and no self-approval. Test the permission matrix, scope isolation, escalation, and that revoked roles take effect on the next request. Do not commit.
+
+**Phase 1, org structure:**
+> Read `PROJECT_SPEC.md` sections 6, 7, 8.2, and 9. Work only in the backend repo, on deliverable 6. Add `org:read` and `org:write` to the catalog, then build CRUD for legal entities, sites, departments, and teams with IANA timezone validation, unique names among live siblings, department cycle and depth checks under a lock, a team manager who must be an active user, an org-tree endpoint, and delete guards that deactivate units and return a 409 listing what blocks it (users including invited, child units, geofences, shift assignments, holidays, and live role assignments). Every read and write goes through the scope service, and every change is audited in the same transaction. Test the permission matrix, scope, cycles, each guard, and cross-tenant isolation. Do not commit.
 
 **Phase 1, attendance backend:**
 > Read `PROJECT_SPEC.md` section 8.3 fully. Implement the punch endpoint and the evaluation in 8.3.2 in the backend repo, `src/geo` (pure functions) and `src/modules/attendance`. Write unit tests for the geo functions and the evaluation rules first. Then write integration tests for idempotency, state checks, and the outside-fence policy. Do not touch the frontend.
