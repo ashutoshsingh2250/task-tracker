@@ -38,10 +38,11 @@ cd task-tracker
 git clone https://github.com/ashutoshsingh2250/task-tracker-frontend.git
 git clone https://github.com/ashutoshsingh2250/task-tracker-backend.git
 
-# Install the gitleaks pre-commit hook in each repository (Docker must be running when you commit)
-npx lefthook@2.2.4 install
-(cd task-tracker-frontend && npm install && npx lefthook install)
-(cd task-tracker-backend && npm install && npx lefthook install)
+# Enable the gitleaks pre-commit hook (.githooks/pre-commit) in each repository.
+# Docker must be running when you commit; the hook stops the commit with a message if it is not.
+git config core.hooksPath .githooks
+(cd task-tracker-frontend && npm install && npm run hooks:install)
+(cd task-tracker-backend && npm install && npm run hooks:install)
 ```
 
 The frontend repo and the backend repo each have a `.env.example` at their root, listing variable names only. There is no root `.env.example`. The local services read `infra/.env`, created from `infra/.env.example`.

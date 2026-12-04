@@ -78,7 +78,7 @@ Three separate git repositories, cloned side by side. No submodules.
 | `task-tracker-frontend` | `task-tracker/task-tracker-frontend/` | Next.js app |
 | `task-tracker-backend` | `task-tracker/task-tracker-backend/` | NestJS app and Prisma schema |
 
-Each repository has its own `.gitignore` (only `.env.example` files are committed), `.gitattributes` (`* text=auto eol=lf`), `lefthook.yml` (gitleaks pre-commit hook), and `.github/workflows/ci.yml`. The frontend and backend each have a short `AGENTS.md` that points to `../AGENTS.md` and `../PROJECT_SPEC.md` (and, for the frontend, `../docs/DESIGN.md`).
+Each repository has its own `.gitignore` (only `.env.example` files are committed), `.gitattributes` (`* text=auto eol=lf`), `.githooks/pre-commit` (gitleaks pre-commit hook, enabled with `core.hooksPath`), and `.github/workflows/ci.yml`. The frontend and backend each have a short `AGENTS.md` that points to `../AGENTS.md` and `../PROJECT_SPEC.md` (and, for the frontend, `../docs/DESIGN.md`).
 
 ```
 task-tracker/                      # repository: task-tracker
@@ -86,7 +86,7 @@ task-tracker/                      # repository: task-tracker
 ├── PROJECT_SPEC.md                # This file
 ├── README.md                      # Setup and run instructions
 ├── .github/workflows/ci.yml       # actionlint, Compose validation, secret scan
-├── lefthook.yml
+├── .githooks/pre-commit           # gitleaks on staged changes
 ├── docs/
 │   ├── DESIGN.md                  # Visual direction (read before UI work)
 │   ├── DECISIONS.md               # Decision log with date and reason
@@ -849,7 +849,7 @@ Build in order. Each phase has deliverables and acceptance criteria. Do not star
 
 **Deliverables**
 
-1. **Repository scaffold.** Three repositories (Section 4): the root repository with docs and `infra/` compose for local development, the frontend repo (Next.js, Tailwind tokens from DESIGN.md, next-intl, Serwist, Vitest, Playwright), and the backend repo (NestJS, Prisma, Vitest, pino, Swagger, throttler, BullMQ). Each has a gitleaks pre-commit hook (lefthook) and its own GitHub Actions CI. The app repositories run lint, typecheck, test, build, secret scan, and dependency audit, and build a Docker image that is pushed to GHCR tagged with the Git SHA on `main`. Backend CI publishes `openapi.json` as an artifact, and the frontend generates its API client from a pinned copy.
+1. **Repository scaffold.** Three repositories (Section 4): the root repository with docs and `infra/` compose for local development, the frontend repo (Next.js, Tailwind tokens from DESIGN.md, next-intl, Serwist, Vitest, Playwright), and the backend repo (NestJS, Prisma, Vitest, pino, Swagger, throttler, BullMQ). Each has a gitleaks pre-commit hook (`.githooks/pre-commit`) and its own GitHub Actions CI. The app repositories run lint, typecheck, test, build, secret scan, and dependency audit, and build a Docker image that is pushed to GHCR tagged with the Git SHA on `main`. Backend CI publishes `openapi.json` as an artifact, and the frontend generates its API client from a pinned copy.
 2. **Database.** Prisma schema for all Phase 1 models in Section 6. Initial migration. RLS migration for every tenant-scoped table. Migration test that checks RLS is enabled and forced. `app_user` role separate from the migration owner.
 3. **Tenant context.** `PrismaService.withTenant` and the cross-tenant test suite.
 4. **Auth.** Password login, OTP, server-side sessions, rate limits, lockout, TOTP MFA, consent capture.

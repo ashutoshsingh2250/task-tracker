@@ -4,12 +4,14 @@ Format: date, decision, reason. Newest first within each section. Agents add ent
 
 ## Proposed (awaiting owner approval)
 
-**2026-12-04: Replace lefthook with a plain shell hook in `.githooks/` (separate task).**
-In each repository, add a tracked `.githooks/pre-commit` shell script that runs the same pinned Docker gitleaks command (`ghcr.io/gitleaks/gitleaks:v8.30.1`, `gitleaks git /repo --pre-commit --staged --redact --verbose`). Enable it once per clone with `git config core.hooksPath .githooks`, then remove `lefthook.yml`, the `lefthook` dev dependency, and the install step in `AGENTS.md`. Reason: Git for Windows runs hook scripts with its own `sh`, so no extra executable is needed, and Application Control cannot block the hook (see the next entry). CI keeps its own gitleaks job either way.
+None.
 
 ## Accepted
 
-**2026-12-04: Manual gitleaks scan while lefthook is blocked on the owner's machine.**
+**2026-12-04: Pre-commit hook is a tracked shell script in `.githooks/`, not lefthook (owner approved the proposal).**
+Each of the three repositories has `.githooks/pre-commit`, a POSIX `sh` script, enabled once per clone with `git config core.hooksPath .githooks` (`npm run hooks:install` in the frontend and backend). It runs the same pinned gitleaks image as CI (`ghcr.io/gitleaks/gitleaks:v8.30.1`, `gitleaks git /repo --pre-commit --staged --redact --verbose`). If Docker is missing or not running, it stops the commit and says to start Docker. If gitleaks finds something, it stops the commit and says to remove it, and to rotate it if it is real. Any other scan failure also stops the commit, with the exit code. `.gitattributes` pins `.githooks/*` to LF, and the script is committed with mode 100755. lefthook is gone: `lefthook.yml`, the `lefthook` dev dependency, the `lefthook-local.yml` ignore entries, and the `CI=true` workaround in the Dockerfiles. The CI gitleaks jobs are unchanged. `PROJECT_SPEC.md` Section 4 (repository layout) and Section 14, item 1, now name `.githooks/pre-commit` instead of lefthook. Each app repository gained a short `README.md` with the setup step. Reason: Windows Application Control blocks `lefthook.exe` on the owner's machine. Git for Windows runs hook scripts with its bundled `sh`, so no extra executable is needed. Tested on that machine in a scratch repository: a clean commit passed, a commit with a generated fake GitHub token was blocked (`github-pat`, redacted), and a commit with Docker unreachable (`DOCKER_HOST` pointed at a closed port) was stopped with the Docker message. The commits that made this change ran through the hook itself.
+
+**2026-12-04: Manual gitleaks scan while lefthook is blocked on the owner's machine.** *(Superseded the same day by the `.githooks/` hook above. Commits no longer use `--no-verify`.)*
 Windows Application Control blocks `lefthook.exe` on this machine ("An Application Control policy has blocked this file"), so git cannot run the pre-commit hook and aborts every commit. Until the proposal above is done, each commit made here runs the hook's exact command by hand on the staged changes. It commits with `--no-verify` only if that scan finds no leaks. After pushing, a full `gitleaks git` scan of the pushed range is run and its result reported. Approved by the owner for the deliverable 6 commits.
 
 **2026-12-03: Org structure permission keys (owner, deliverable 6).**
@@ -193,7 +195,7 @@ The owner asked for image build-and-push in each app's CI, which needs Dockerfil
 - Still open for deliverable 18: the read-only root filesystem, health checks (`/healthz` does not exist yet), the `migrate` service definition, and slimming the backend image.
 - CI: pull requests build the image without pushing, in a job with a read-only token. Pushes to `main` build and push `ghcr.io/<owner>/<repo>:<git-sha>` in a separate job that alone has `packages: write`. The repository name is lowercased, as GHCR requires. Login uses the workflow's `GITHUB_TOKEN` through `docker login --password-stdin`, with no third-party actions. `latest` is never pushed. Image jobs run only after the check, audit, and secret-scan jobs pass. Runs on `main` are never cancelled by newer runs, so every `main` commit gets its image and OpenAPI artifact.
 
-**2026-12-02: Pre-commit secret scanning with lefthook.**
+**2026-12-02: Pre-commit secret scanning with lefthook.** *(Superseded on 2026-12-04: the hook is now `.githooks/pre-commit`, see above.)*
 Resolves the open item about a hook manager. `lefthook` 2.2.4 (MIT, Evil Martians, actively maintained) is a dev dependency of both apps. The root repository has no `package.json`, so it uses `npx lefthook@2.2.4 install`. Each repository's `lefthook.yml` runs gitleaks v8.30.1 from the same pinned image as CI, scanning only staged changes (`gitleaks git --pre-commit --staged --redact`). Docker is already required for local development, and this keeps the hook and CI on one version. `pwd -W` and `MSYS_NO_PATHCONV` make the volume path work in Git Bash on Windows.
 - Verified on this machine by running the hook command through Git Bash against a throwaway repository. A staged file that matched a temporary custom rule failed with exit 1, and a clean change passed.
 - Windows Application Control on the development machine blocks the unsigned `lefthook.exe`, so `lefthook install` itself could not run here. The owner needs to allow it or use another machine. Until then, commits on this machine are not scanned before CI.
@@ -349,7 +351,7 @@ Recorded 2026-12-02 at scaffold time (Phase 1, step 1). The full exact list is i
 - `effect` (override): 3.22.6
 - Auth (backend): `argon2` 0.45.2, `otplib` 13.6.0, `nodemailer` 10.6.3, `ioredis` 6.1.1
 - Mailpit image: `axllent/mailpit:v1.34.1` (local development only)
-- lefthook: 2.2.4 (both apps; `npx lefthook@2.2.4` in the root repository)
+- gitleaks (pre-commit hook and CI): v8.30.1 image (`ghcr.io/gitleaks/gitleaks:v8.30.1`). lefthook was removed on 2026-12-04.
 - `@hey-api/openapi-ts`: 0.99.0 (frontend)
 - Frontend overrides: `cross-spawn` 7.1.2, `js-yaml` 4.3.2
 - Noto Sans Devanagari: loaded and self-hosted through `next/font/google`, version managed by Next.js 16.4.6

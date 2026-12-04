@@ -6,7 +6,4 @@
 .env*
 !.env.example
 
-# local lefthook overrides
-lefthook-local.yml
-
 .DS_Store

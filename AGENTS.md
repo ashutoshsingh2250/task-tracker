@@ -6,7 +6,7 @@ This is **Task Tracker**, an enterprise attendance and task management platform.
 - `task-tracker/task-tracker-frontend/` (repository `task-tracker-frontend`): Next.js (App Router, TypeScript, Tailwind CSS), delivered as a PWA.
 - `task-tracker/task-tracker-backend/` (repository `task-tracker-backend`): NestJS (TypeScript) with Prisma ORM on PostgreSQL 16.
 
-Each repository has its own `.gitignore`, `.gitattributes`, `lefthook.yml` (gitleaks pre-commit), and `.github/workflows/ci.yml`. The app repositories have a short `AGENTS.md` that points back here. These rules apply to all three.
+Each repository has its own `.gitignore`, `.gitattributes`, `.githooks/pre-commit` (gitleaks pre-commit), and `.github/workflows/ci.yml`. The app repositories have a short `AGENTS.md` that points back here. These rules apply to all three.
 
 Before any work, read in this order:
 
@@ -57,7 +57,7 @@ Update these as the repo evolves. Run them before saying a task is done.
 
 ```
 # every repository, once per clone (Docker must be running; the hook runs gitleaks from its pinned image)
-npx lefthook install         # root repository: npx lefthook@2.2.4 install
+npm run hooks:install        # app repositories; root repository: git config core.hooksPath .githooks
 
 # backend repo
 npm install
