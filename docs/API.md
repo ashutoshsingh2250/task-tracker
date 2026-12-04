@@ -51,3 +51,21 @@ All routes need a verified session. Every change writes an audit row with before
 | `DELETE /role-assignments/:assignmentId` | as for creating it | 204 | 409 `last-tenant-admin` for the last active Tenant Admin. |
 | `POST /users/:userId/unlock` | `users:write` reaching the user | 200 `{ result: "unlocked" \| "not-locked" }` | |
 | `POST /users/:userId/mfa-reset` | `users:write` reaching the user | 200 `{ result: "reset" \| "not-enrolled" }` | Turns MFA off, deletes recovery codes, signs the user out everywhere, and emails them a notice (through the worker). Refused (403) if the user holds an account-administration permission the actor lacks. |
+
+## Org structure (`/api/v1`)
+
+All routes need a verified session. Reads need `org:read` and show only units in the caller's scope; a single unit outside it is 403 `out-of-scope`. Every change writes an audit row with before and after values in the same transaction.
+
+Each of `legal-entities`, `sites`, `departments`, and `teams` has:
+
+| Method and path | Permission | Success | Notes |
+|---|---|---|---|
+| `GET /<units>` | `org:read` | 200 `{ items, nextCursor }` | `?limit` (1 to 100, default 50) and `?cursor` (opaque, from `nextCursor`). Ordered by name. Filters: sites `?legalEntityId`, departments `?parentId`, teams `?departmentId`. |
+| `GET /<units>/:id` | `org:read` covering the unit | 200 unit | 404 for a deactivated unit. |
+| `POST /<units>` | `org:write` at tenant scope | 201 unit | Legal entity `{ name }`. Site `{ name, timezone, address?, legalEntityId? }`. Department `{ name, parentId? }`. Team `{ name, departmentId?, managerId? }`. |
+| `PATCH /<units>/:id` | `org:write` covering the unit; tenant scope to change the parent | 200 unit | Any of the create fields. `null` clears an optional field. |
+| `DELETE /<units>/:id` | `org:write` at tenant scope | 204 | Deactivates (sets `deletedAt`). 409 `org-unit-in-use` while anything depends on it. |
+
+`GET /org-tree` (`org:read`) returns `{ legalEntities: [{ id, name, sites }], sites, departments: [{ id, name, departments, teams }], teams }`. The top-level `sites`, `departments`, and `teams` hold units with no parent, or whose parent is outside the caller's scope.
+
+Errors: 409 `org-name-taken` (same name, ignoring case, under the same parent); 409 `site-timezone-locked` (a site's timezone change after punches were recorded there); 409 `org-unit-in-use` with `blockers: [{ kind, count }]`, where `kind` is one of `sites`, `departments`, `teams`, `active-users`, `geofences`, `holidays`, `role-assignments`; 400 `validation-failed` for an invalid timezone (`timezone`), an unknown or other-tenant parent or manager, a department cycle or a depth over 5 (`parentId`), and a manager who is not an active user (`managerId`).
