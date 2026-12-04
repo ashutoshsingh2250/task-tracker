@@ -14,7 +14,7 @@ This creates the tenant, its five system roles, and the first user as an invited
 
 ## System roles and Tenant Admins
 
-- **Backfill or repair:** `npm run roles:sync` (owner role) creates any missing system role in every tenant and resets drifted permissions to the code's definition. It also gives every active or invited user without it the Employee role at self scope. Each change is audited as `SYSTEM`. It is safe to run repeatedly. Run it once after deploying deliverable 5 to a database with existing tenants.
+- **Backfill or repair:** `npm run roles:sync` (owner role) creates any missing system role in every tenant and resets drifted permissions to the code's definition. It also gives every active or invited user without it the Employee role at self scope. Each change is audited as `SYSTEM`. It is safe to run repeatedly. Run it once after deploying deliverable 5 to a database with existing tenants, and again after deploying deliverable 8 so HR Admins get `attendance:configure`.
 - **No Tenant Admin:** the command warns about each tenant without one. Run `npm run roles:sync -- --tenant <slug> --admin-email <email>` to make an existing user the Tenant Admin.
 - **Lost the last admin:** the API refuses to remove the last active Tenant Admin. If the account is unusable (left the company, lost MFA), use the command above for another user. Confirm the request through a channel other than the account.
 
@@ -58,6 +58,12 @@ A user who lost their authenticator and recovery codes needs an MFA reset: `POST
 - **If the email did not go out:** when Redis is down at creation, the user is still created and the API logs `Invitation for user <id> not queued`. Resend once Redis is back. Check Mailpit locally, or the provider's logs in production, before resending repeatedly.
 - **Large imports:** a 1000-row import queues 1000 invitations at once. The worker sends at most 5 at a time and 10 per second, so the last one goes out about 2 minutes later. A queue that keeps growing means the worker is down or the SMTP relay is failing; check the worker logs before resending.
 - **Deactivation** signs the user out everywhere and cancels unused codes. It is refused for the last active Tenant Admin, for yourself, while the user still has active or invited direct reports unless `reassignReportsTo` names who takes them over, and while the user manages a live team unless `reassignTeamsTo` names the new manager. The refusal lists the teams. Reassigning teams needs `org:write` for them, so a Site Admin asks an HR Admin or Tenant Admin. **Reactivation** puts the user back to `ACTIVE`, or to `INVITED` with a new invitation if they never set a password. Fix a placement on a deactivated site, team, department, or manager first.
+
+## Attendance configuration
+
+- **Defaults:** `GEO_OUTSIDE_FENCE_DEFAULT` (`BLOCK`, `FLAG`, or `ALLOW`; default `FLAG`) and `GEO_ACCURACY_THRESHOLD_M` (5 to 1000; default 100) are the base for every tenant. The API refuses to start with any other value. A tenant's own values (`PATCH /attendance-policy`) and a site's override replace them. Changing an env value changes every tenant that has not set its own.
+- **A site with no active geofence under `BLOCK`:** the API refuses to deactivate the last active geofence while the site's effective policy is `BLOCK`, but it lets an admin set `BLOCK` on a site with no geofences. Every punch there will be rejected (deliverable 8b). If employees at a site report that every punch is refused, check `GET /sites/:siteId/geofences` and `GET /sites/:siteId/attendance-policy` first.
+- **A shift can't be deactivated:** the 409 `shift-in-use` counts live and future assignments, including those of deactivated users. Delete the ones that have not started, and end the started ones with `effectiveTo` (today at the earliest; past dates can't change). An assignment ending today still counts until the day is over in the user's timezone, so the shift can be deactivated the next day.
 
 ## Rate limits and lockout behavior
 

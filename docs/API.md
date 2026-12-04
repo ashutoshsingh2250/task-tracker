@@ -70,6 +70,62 @@ Each of `legal-entities`, `sites`, `departments`, and `teams` has:
 
 Errors: 409 `org-name-taken` (same name, ignoring case, under the same parent); 409 `site-timezone-locked` (a site's timezone change after punches were recorded there); 409 `org-unit-in-use` with `blockers: [{ kind, count }]`, where `kind` is one of `sites`, `departments`, `teams`, `active-users`, `geofences`, `holidays`, `role-assignments`; 400 `validation-failed` for an invalid timezone (`timezone`), an unknown or other-tenant parent or manager, a department cycle or a depth over 5 (`parentId`), and a manager who is not an active user (`managerId`).
 
+## Attendance configuration (`/api/v1`)
+
+All routes need a verified session. Reads need `org:read` and show only what is in the caller's scope, except the assignment list, which uses `attendance:read`. Every change writes an audit row with before and after values in the same transaction. Lists take `?limit` (1 to 100, default 50) and `?cursor` and return `{ items, nextCursor }`. Calendar dates are `YYYY-MM-DD` with no time or zone. Times of day are `HH:mm`, 24-hour, local to the site.
+
+**Attendance policy.** Fields: `outsideFencePolicy` (`BLOCK`, `FLAG`, `ALLOW`), `accuracyThresholdM` (5 to 1000), `duplicatePunchWindowSeconds` (10 to 600), `clockSkewLimitMinutes` (1 to 60), `impossibleTravelKmh` (50 to 1200), `regularizationWindowDays` (1 to 60), and `selfieRequired` (boolean). The effective policy for a site is the defaults (from `GEO_OUTSIDE_FENCE_DEFAULT`, `GEO_ACCURACY_THRESHOLD_M`, and fixed values 60, 5, 250, 7, `false`), then the tenant's overrides, then the site's.
+
+| Method and path | Permission | Success | Notes |
+|---|---|---|---|
+| `GET /attendance-policy` | `org:read` | 200 `{ defaults, overrides, effective }` | The tenant's policy. |
+| `PATCH /attendance-policy` | `settings:write` at tenant scope | 200 as above | Any policy field. `null` removes the tenant's override for that field. Other tenant settings are kept. |
+| `GET /sites/:siteId/attendance-policy` | `org:read` covering the site | 200 `{ siteId, tenant, overrides, effective }` | `tenant` is the tenant's effective policy; `overrides` are the site's own values. |
+| `PATCH /sites/:siteId/attendance-policy` | `attendance:configure` covering the site | 200 as above | Any policy field; `null` removes the site's override. |
+
+**Geofences** (under a site; never deleted, because punches refer to them).
+
+| Method and path | Permission | Success | Notes |
+|---|---|---|---|
+| `GET /sites/:siteId/geofences` | `org:read` covering the site | 200 page | Ordered by name. `?active=true\|false`. |
+| `GET /sites/:siteId/geofences/:geofenceId` | `org:read` covering the site | 200 geofence | `{ id, siteId, name, center: { lat, lng }, radiusM, active, createdAt, updatedAt }`. |
+| `POST /sites/:siteId/geofences` | `geofences:write` covering the site | 201 geofence | `{ name, center: { lat, lng }, radiusM? }`. Latitude -90 to 90, longitude -180 to 180 (rounded to 6 decimals), radius 20 to 5000 m (default 100). At most 20 active per site (409 `geofence-limit-reached` with `limit`). |
+| `PATCH /sites/:siteId/geofences/:geofenceId` | as for POST | 200 geofence | Any of `name`, `center`, `radiusM`. 409 `geofence-inactive` for a deactivated one. |
+| `DELETE /sites/:siteId/geofences/:geofenceId` | as for POST | 204 | Deactivates. 409 `last-geofence-required` for the site's last active geofence while its effective policy is `BLOCK`; 409 `geofence-inactive` if already deactivated. |
+
+**Shifts.**
+
+| Method and path | Permission | Success | Notes |
+|---|---|---|---|
+| `GET /shifts`, `GET /shifts/:shiftId` | `org:read` | 200 page or shift | Ordered by name. `{ id, name, startTime, endTime, overnight, durationMinutes, breakMinutes, graceMinutes, workingDays, overtimeThresholdMinutes, createdAt, updatedAt }`. |
+| `POST /shifts` | `attendance:configure` at tenant scope | 201 shift | `{ name, startTime, endTime, breakMinutes?, graceMinutes?, workingDays, overtimeThresholdMinutes? }`. An `endTime` at or before `startTime` ends the next day. At most 16 hours (400 on `endTime`; equal times are 24 hours). The break must be shorter than the shift (400 on `breakMinutes`). Grace 0 to 120, overtime threshold 0 to 480 (both default 0). `workingDays`: 1 to 7 of `MON` … `SUN`. 409 `shift-name-taken` (ignoring case, among live shifts). |
+| `PATCH /shifts/:shiftId` | as for POST | 200 shift | Any create field; the merged timing is checked again. |
+| `DELETE /shifts/:shiftId` | as for POST | 204 | Deactivates. 409 `shift-in-use` with `assignmentCount` while any assignment ends today or later (or has no end). |
+
+**Shift assignments.** `effectiveFrom` and optional `effectiveTo` (inclusive; `null` is open-ended). "Today" is the user's site's date, or the tenant's when the user has no site.
+
+| Method and path | Permission | Success | Notes |
+|---|---|---|---|
+| `GET /shift-assignments` | `attendance:read` reaching the user | 200 page | Ordered by `effectiveFrom`. `?userId`, `?shiftId`, `?activeOn` (a date). Items are `{ id, userId, shiftId, effectiveFrom, effectiveTo, createdAt, updatedAt }`. |
+| `POST /shift-assignments` | `attendance:configure` reaching the user | 201 assignment | `{ userId, shiftId, effectiveFrom, effectiveTo? }`. The user must be active or invited (400 on `userId`), and the shift live (400 on `shiftId`). 404 for an unknown user. |
+| `POST /shift-assignments/bulk` | `attendance:configure` reaching every user | 201 `{ createdCount, assignments }` | `{ userIds, shiftId, effectiveFrom, effectiveTo? }`, 1 to 500 distinct users. All or none. An unknown or deactivated user is 400 on `userIds`; users outside scope are 403 `out-of-scope` with `userIds`. |
+| `PATCH /shift-assignments/:assignmentId` | `attendance:configure` reaching the user | 200 assignment | `effectiveFrom` and/or `effectiveTo`. A date before today can't change, and can't be set (400). End a started assignment with `effectiveTo` of today or later. |
+| `DELETE /shift-assignments/:assignmentId` | as for PATCH | 204 | Only before it starts; otherwise 409 `shift-assignment-started`. |
+
+Overlapping ranges for the same user are refused with 409 `shift-assignment-overlap` and `conflicts: [{ userId, assignmentId, shiftId, effectiveFrom, effectiveTo }]`, also when two requests race.
+
+**Holidays.** Tenant-wide (`siteId` `null`) or for one site, one per scope and date.
+
+| Method and path | Permission | Success | Notes |
+|---|---|---|---|
+| `GET /holidays` | `org:read` | 200 page | Tenant-wide holidays and those of sites the caller can see, ordered by date. `?siteId` (that site's and tenant-wide), `?siteOnly=true` (that site's only), `?from`, `?to`. |
+| `GET /holidays/:holidayId` | `org:read` covering the site, if any | 200 holiday | `{ id, siteId, name, date, createdAt, updatedAt }`. |
+| `POST /holidays` | `attendance:configure` at tenant scope, or covering the site | 201 holiday | `{ name, date, siteId? }`. 409 `holiday-exists`. |
+| `PATCH /holidays/:holidayId` | as for POST, for its scope | 200 holiday | `name` and/or `date`. The scope can't change (create a new one). |
+| `DELETE /holidays/:holidayId` | as for PATCH | 204 | Deletes the row. |
+
+Errors: 400 `validation-failed` for out-of-range values, bad dates and times, `effectiveTo` before `effectiveFrom`, and dates outside 2000-01-01 to 2100-12-31; 403 `out-of-scope` for a site or user outside your grant; 404 `not-found` for another tenant's or a deactivated row.
+
 ## Users (`/api/v1/users`)
 
 All routes need a verified session. Every change writes an audit row in the same transaction, with name, email, and phone shown as `[redacted]` and a `changed` list. There is no hard delete. Routes with a fixed path (`directory`, `me`, `import`) are matched before `/:userId`.

@@ -478,7 +478,7 @@ A user can hold several assignments and reaches the union of their scopes. A bro
 
 ### 7.2 Permission Keys
 
-Format `resource:action`. Examples: `users:read`, `users:write`, `attendance:read`, `attendance:write`, `attendance:approve`, `attendance:export`, `geofences:write`, `tasks:read`, `tasks:write`, `tasks:assign`, `leave:read`, `leave:approve`, `reports:read`, `reports:export`, `roles:manage`, `audit:read`, `settings:write`, `billing:manage`, `org:read`, `org:write`.
+Format `resource:action`. Examples: `users:read`, `users:write`, `attendance:read`, `attendance:write`, `attendance:approve`, `attendance:export`, `attendance:configure`, `geofences:write`, `tasks:read`, `tasks:write`, `tasks:assign`, `leave:read`, `leave:approve`, `reports:read`, `reports:export`, `roles:manage`, `audit:read`, `settings:write`, `billing:manage`, `org:read`, `org:write`.
 
 ### 7.3 Enforcement
 
