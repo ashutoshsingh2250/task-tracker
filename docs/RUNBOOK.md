@@ -52,6 +52,13 @@ A password reset does not clear a lock.
 
 A user who lost their authenticator and recovery codes needs an MFA reset: `POST /api/v1/admin/users/<id>/mfa-reset`, by someone with `users:write` reaching them. It turns MFA off, deletes recovery codes, and signs the user out everywhere, and the user enrolls again after signing in. The worker emails the user a notice. If Redis is down when the reset happens, the reset still applies, but the notice is not sent: the API logs `MFA reset notice for user <id> not queued`, so tell the user directly. Confirm the person's identity outside the account first: this removes the second factor.
 
+## Invitations and deactivated users
+
+- **Invitations:** a new user is `INVITED` and gets an email from the worker (`user-invitation` queue) with the tenant's sign-in link and steps for "Forgot password". The worker must be running for it to go out. The invitation expires after 7 days. After that, a reset request sends no code. An administrator resends it with `POST /api/v1/users/<id>/invitation`, at most 3 times per hour per user, and each resend gives 7 more days.
+- **If the email did not go out:** when Redis is down at creation, the user is still created and the API logs `Invitation for user <id> not queued`. Resend once Redis is back. Check Mailpit locally, or the provider's logs in production, before resending repeatedly.
+- **Large imports:** a 1000-row import queues 1000 invitations at once. The worker sends at most 5 at a time and 10 per second, so the last one goes out about 2 minutes later. A queue that keeps growing means the worker is down or the SMTP relay is failing; check the worker logs before resending.
+- **Deactivation** signs the user out everywhere and cancels unused codes. It is refused for the last active Tenant Admin, for yourself, while the user still has active or invited direct reports unless `reassignReportsTo` names who takes them over, and while the user manages a live team unless `reassignTeamsTo` names the new manager. The refusal lists the teams. Reassigning teams needs `org:write` for them, so a Site Admin asks an HR Admin or Tenant Admin. **Reactivation** puts the user back to `ACTIVE`, or to `INVITED` with a new invitation if they never set a password. Fix a placement on a deactivated site, team, department, or manager first.
+
 ## Rate limits and lockout behavior
 
 - **Limits:** 5 failed attempts per 15 minutes per account, and per client IP, on login, MFA codes, and reset codes. Every reset request counts, not just failures. Over the limit, the response is 429 with `Retry-After`. These counters are in Redis and expire on their own. There is nothing to clear by hand.
