@@ -25,10 +25,16 @@ Before any work, read in this order:
 6. **Every route declares a permission** with `@RequirePermission(...)`, or is explicitly `@Public()`. The route-coverage test must pass.
 7. **Audit every state change** in the same transaction as the change. The `audit_logs` table is append-only. Never write update or delete logic for it.
 8. **Migrations.** Create with `prisma migrate dev`. Never edit a migration that has been merged. Keep schema changes backward compatible. Never auto-migrate on app startup.
-9. **No secrets** in code, logs, fixtures, or chat. Use environment variables and `*_FILE` secrets. If a secret appears in a conversation, flag it so the owner can rotate it.
+9. **No secrets** in code, logs, fixtures, or chat. Use environment variables and `*_FILE` secrets. If a secret appears in a conversation, flag it so the owner can rotate it. Never print values from `.env`, `.env.*`, or `.secrets/` (no `cat`, `Get-Content`, or `rg` that shows matching lines); print only variable names, for example with `rg -o '^[A-Z_]+=' .env`. To use a value, load it inside the command or script that needs it.
 10. **Tests come with features.** Unit tests for rules, integration tests for endpoints, Playwright for user flows. Geo and attendance logic need the most coverage.
 11. **Do not add dependencies casually.** Justify any new package in the PR description. Check that it is maintained and that its license is compatible.
 12. **Do not silence failures.** Do not disable tests, lint rules, or type checks to make a build pass. Fix the cause or ask.
+
+## Formatting
+
+- No repository has a formatter: Prettier is not installed or configured, and neither lint nor CI checks formatting (proposal in `docs/DECISIONS.md`, "Code formatting: by hand, no formatter").
+- Format by hand to match the surrounding code: single quotes, semicolons, two-space indentation, trailing commas in multi-line lists, and long lines (up to about 200 characters) rather than wrapped ones.
+- Do not run Prettier or any other formatter on whole files. Its defaults rewrite unrelated lines, and the change then has to be untangled from the diff.
 
 ## Frontend Rules
 

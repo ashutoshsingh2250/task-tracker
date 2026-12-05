@@ -4,9 +4,111 @@ Format: date, decision, reason. Newest first within each section. Agents add ent
 
 ## Proposed (awaiting owner approval)
 
-None.
+**2026-12-06: Code formatting: by hand, no formatter (proposed).**
+- **Today.** No repository has a formatter. Prettier is not a dependency in the frontend or backend, neither has a Prettier config or `.editorconfig`, `npm run lint` is `eslint .` with no formatting rules, and no CI workflow checks formatting. The code is formatted by hand: single quotes, semicolons, two-space indentation, trailing commas in multi-line lists, and long lines (up to about 200 characters) rather than wrapped ones.
+- **What went wrong.** During 8e an agent ran Prettier (with its defaults) on whole files. That rewrote unrelated lines to double quotes and 80 columns, and the hunks had to be restored by hand.
+- **Options.**
+  1. **Format by hand, and say so (recommended).** `AGENTS.md` states the style and forbids running a formatter on whole files. No new dependency, no churn, and diffs stay limited to what changed. The cost is that style is kept by review, not by a tool.
+  2. **Enforce Prettier in CI.** Add `prettier` as a pinned dev dependency in each app repo, with a config as close to the current style as Prettier allows (`singleQuote`, `printWidth` around 160 to 200), a `format:check` script run in CI next to lint, and a single formatting-only commit per repository after the current work lands, listed in `.git-blame-ignore-revs`. The cost is a new dependency (rule 11) and one large diff in each repo. Prettier also wraps lines it considers too long, so the result will not match today's layout exactly.
+- **Proposal.** Option 1 now. `AGENTS.md` is updated to say so. Option 2 can be picked up later as its own chore step if style drift becomes a review cost.
 
 ## Accepted
+
+**2026-12-06: Regularization follow-ups: corrections of a corrected date (deliverable 8d).**
+Owner instructions after 8d review (items 7 and 9). Code is in the backend repo, `src/attendance/regularization*.ts` and `attendance-day.ts`; migration `20261206130000_regularization_supersession`.
+- **A second correction for a date (item 7).** In 8d, a new request was allowed for a date with an approved regularization, with no type restriction, and the day silently used the latest approval. That stays allowed, but explicit:
+  - **Type and window.** Only `WRONG_TIMES` is accepted (any other type is 422 `correction-type-mismatch` with `regularized: true`). The 8d date and window rules apply unchanged, counted when the request is made.
+  - **Cap.** At most 3 approved corrections per user and date, superseded ones included. A new request beyond that is 409 `date-correction-limit`, and the same check runs again at approval under the locks, so a data correction cannot push it past 3.
+- **Supersession.**
+  - **Column.** The new column `regularization_requests.supersededByRequestId` is nullable, self-referencing, and `ON DELETE RESTRICT`. It is set on the earlier approved request, pointing at the request that replaced it.
+  - **Constraints.**
+    - A CHECK allows it only on an `APPROVED` request, and never pointing at itself.
+    - A unique index lets a request replace at most one other.
+    - A partial unique index on `(userId, workDate) WHERE status = 'APPROVED' AND supersededByRequestId IS NULL` allows at most one approved request in force per user and date.
+  - **Approval order.** Approving a request now runs in this order, in one transaction:
+    1. Lock this request (`FOR UPDATE`).
+    2. Lock the date's request in force (`FOR UPDATE`).
+    3. Check the cap.
+    4. Check eligibility (the user row `FOR SHARE`, as before).
+    5. Set `supersededByRequestId` on the earlier request with a conditional update.
+    6. Approve this request.
+    7. Write `regularization_request.approved`, then `regularization_request.superseded` on the earlier request. Its before and after snapshots hold only `id` and `supersededByRequestId`, so both request ids and no text.
+    8. Insert the punches and recompute the day.
+
+    The earlier request is superseded before this one becomes `APPROVED`, because the in-force index is checked per statement.
+  - **Day computation.** Only the regularization punches of the request in force count. The earlier request's punches stay stored and still count toward `punchCount`, so the stale-day sweep is unchanged. With no request in force, the day uses the device punches, never a superseded correction.
+  - **Approver context.** The pending item shows `supersedesRequestId`, and requests show `supersededByRequestId`.
+- **Concurrency.** Two pending requests for one date cannot exist (8d's one-open-per-date index), so the possible race is two approvers deciding the second request at once. The request row lock lets one win; the other gets 409 `regularization-request-closed`. The in-force index is the database backstop if a future path ever approved two requests for one date. A test covers the race, and the migration test covers the index.
+- **Lock order** is now: the request, the date's request in force, the requester's user row, then the day lock. Request rows still come before the user row, and nothing takes a request row while holding a user row or day lock, so the 8d deadlock argument holds.
+- **Rejecting or cancelling** the second request leaves the first in force and recomputes the day from it.
+- **Backfill.** The previous version could leave several approved requests in force for one date. The migration chains them: each earlier one (by `reviewedAt`, then id) points at the next, which matches the 8d day rule.
+  - **How it runs.** Like earlier backfills, it runs with FORCE lifted as the table owner and restored, followed by a row security check.
+  - **Test.** It ran twice in a scratch database (two tenants: the first run links 4 rows, the second changes none); the in-force index then builds, and a second `migrate deploy` applies nothing.
+- **Rolling deploy.** The column is nullable and the previous backend version never reads it. During a deploy, an old instance that approves a second correction for a date already corrected fails on the in-force index (a 500, the transaction rolls back, nothing is half-applied). Retrying the approval on a new instance succeeds. Reason: the index is what makes "at most one in force" a database guarantee; the window is one deploy.
+- **Item 9 (recompute inside reject and cancel): yes, already the case since 8d.** `cancel` and `reject` call `recomputeIn` inside their transaction, so the response's `day` is current and never waits for the worker. Lock order: the request row, then the user row, then the day lock (above). `API.md` says so; no lag note is needed.
+- **Grants.** `app_user` keeps `SELECT, INSERT, UPDATE` on `regularization_requests` (no DELETE), stated again in the migration. RLS, FORCE, and `tenant_isolation` are unchanged and covered by the migration test.
+
+**2026-12-06: Attendance views and flagged-punch review (deliverable 8e).**
+The design comes from the owner's 8e request. The choices below fill the gaps it left open. Code is in the backend repo, `src/attendance/attendance-views.*` and `punch-review.service.ts`. Routes and errors are in `API.md`.
+- **Routes and permissions.**
+  - `attendance:read`: `GET /attendance/live-board`, `GET /attendance/register`, and `GET /attendance/punches/:punchId/selfie`. The selfie route is narrowed further, as described below.
+  - `attendance:approve`: `GET /attendance/flagged-punches`, `POST /attendance/punches/:punchId/review`, and `GET /attendance/day-map`.
+  - Every row is filtered by `ScopeService`. An employee's `attendance:read` is self scope, so they see only themselves.
+  - The board's scope is resolved once to a list of user ids (no list at tenant scope) and passed to one SQL query.
+- **Live board.**
+  - "Checked in" is decided exactly as the punch endpoint's state check decides it, by the same code. `AttendanceDayService.sessionState` reads the person's last counted device punch (not rejected by evaluation or review, not a regularization punch) and, when it is an `IN`, when its work date closes under the 8c rule, using the stored day's shift timing (or the assignment's when no day is stored). `hasOpenSession` then says whether the session is open now. The punch endpoint calls the same two functions, so the board and the endpoint always agree (owner review of 8e).
+  - So a night-shift check-in stays on the board after local midnight until its shift end plus `dayCloseBufferMinutes`, and a check-in whose day has closed is not shown, even if no check-out followed. The first 8e version used "work date is today", which dropped night shifts at midnight.
+  - How the query works: SQL returns candidates (each in-scope person's last counted device punch, if it is an `IN` made in the last 96 hours, in board order), and the service keeps those `hasOpenSession` says are open, reading further batches until the page is full. The 96 hours only bound the scan: a work date closes at most at its shift end (under a day after its start) plus the buffer (at most 12 hours), or the next local midnight, so an older check-in is always closed.
+  - Regularization punches never appear, because they are corrections, not presence.
+  - Each row shows the site the person checked in at, and the site filter matches that site. The team and department filters use the person's current placement. A department filter includes every department under it, the same subtree a `DEPARTMENT` grant covers (`ScopeService.departmentSubtree`); this applies to the board, register, and queue.
+  - The sort is site name, then person name, then ids. The cursor is keyed on those values, so pages stay stable when people check in between requests.
+- **Register.**
+  - Lists stored `attendance_days` rows only. Days that were never recorded do not appear.
+  - Sorted by work date, then name, then day id. The range is at most 62 days, inclusive.
+  - **Known limitation: current placement.** The site, team, and department filters use the person's current placement, not where each day was worked. Someone who moved sites appears under the new site for days worked at the old one. The stored day has no site column. The later fix is a placement snapshot on `attendance_days` (at least `siteId`, set when the day is computed), with the filters reading it; that is a schema change for a later step.
+  - A `userId` filter is scope-checked before the query (403 `out-of-scope`).
+  - **Corrections.** Each item has `regularization: { applied, supersededCount }`. `applied` is true when an approved correction is in force for the date (the day is computed from its punches). `supersededCount` is the number of approved corrections a later one replaced. Both come from `regularization_requests` (status, user, date, and `supersededByRequestId` only), so no reason or comment text is read or returned. The day's times and minutes are the stored day's, which 8d computes from the correction in force only.
+- **Privacy.** The board, register, and queue queries never select latitude, longitude, device id, or the selfie key, except that the queue reads the selfie key only to set `hasSelfie`. Tests search each response for the coordinates and the key.
+- **Flagged queue.**
+  - Lists `FLAGGED` device punches with no review, oldest first by `serverTime`, from a new partial index on `(tenantId, serverTime) WHERE status = 'FLAGGED'`.
+  - Regularization punches never appear: the query excludes `source = 'REGULARIZATION'`, and `punches_source_check` (8d) already makes every regularization punch `ACCEPTED` with no flags. A test covers both.
+  - The response is `Cache-Control: no-store`, like the selfie and map responses, because it holds accuracy, distance, and flags of named people.
+  - The caller's own punches are left out at every scope.
+  - The queue shows the stored geofence distance, the reported accuracy, the flags, and the site.
+- **Reviews.**
+  - **Table.** The new table `punch_reviews` holds one row per punch (unique `punchId`). A composite foreign key `(punchId, userId)` points to the new unique `punches (id, userId)`, so the review's `userId` is always the punch's owner. Other columns are `reviewerId`, `decision` (`ACKNOWLEDGED` or `REJECTED`), `comment`, and `createdAt`.
+  - **Constraints.** CHECKs require the comment to be 3 to 500 characters after trimming and the reviewer not to be the owner. Foreign keys are RESTRICT.
+  - **Security.** RLS, FORCE, and the `tenant_isolation` policy are on. `app_user` has `SELECT, INSERT` only, so reviews are append-only and a review cannot be changed.
+  - **Who can review.** Only a `FLAGGED` device punch can be reviewed. An `ACCEPTED` punch needs no review, a `REJECTED` one never counts, and a regularization punch is a decision already. Anything else gets 409 `punch-not-reviewable`.
+  - **No self-review.** Self-review is refused at every scope (403 `self-review-forbidden`), and the CHECK enforces it as well.
+- **What a rejection changes.** A punch with a `REJECTED` review stops counting everywhere a counted punch is read: day computation, the check-in state and the duplicate check (`lastCounted`), the impossible-travel anchor, and the stale-day sweep's count. All of these use one `COUNTED` filter in `PunchRepository`. The static-location check still reads every punch, as decided in 8b. An `ACKNOWLEDGED` review changes nothing, and the punch keeps counting as `FLAGGED`. Each of these is covered by its own integration test.
+  - **The day.** A day whose remaining punches include a check-out with no check-in before it (its check-in was rejected after the check-out was made) is `INCOMPLETE`, like an open one, and is recorded. Before, the day logic only knew a worked day by its first check-in, so such a day was left unrecorded, or `ABSENT` once closed. A day with a device punch rejected on review gets the new review flag `PUNCH_REJECTED_ON_REVIEW` (enum value added in migration `attendance_review`), even when no punches are left, so it reaches a person who looks at flagged days. While a correction is in force, the day is computed from the correction, so the flag is not set.
+  - **Rolling deploy.** The new enum value is only written by the new version. An old instance still running during the rollout fails to read a day carrying it, and the window is one deploy, so reviews should start after the rollout.
+- **Recompute in the same transaction, not queued.** The request said to queue a recompute after a rejection. Instead, the day is recomputed inside the review's transaction (`AttendanceDayService.applyPunchRejection`), as 8d does for reject and cancel. That way the response shows the real day, nothing depends on Redis, and the worker sweep has nothing to catch up.
+  - **Finalized days.** A finalized day is reopened and finalized again with a new `finalizedAt` and a SYSTEM `attendance_day.finalized` audit entry that names the `punchReviewId`. This is the same single exception to the finalization rule that regularization approval uses.
+  - **Stored rows.** A rejection may leave a day that the rules would no longer record, for example today's only check-in. In that case, the stored row is still rewritten (`rewriteStored`) and not left showing the rejected punch. Only review rejection uses this option.
+- **Concurrency and lock order.** A review takes the punch owner's user row (`FOR NO KEY UPDATE`, the lock the punch endpoint takes), then the day lock. So a review and the owner's next punch cannot cross: the punch reads the last counted punch under the same lock. Punches cannot be locked `FOR UPDATE`, because `app_user` has no UPDATE on them. Instead, the review is inserted with `ON CONFLICT ("punchId") DO NOTHING RETURNING`, so of two concurrent reviews one wins and the other gets 409 `punch-already-reviewed`. Regularization takes its request rows (the request, and on approval the date's request in force), then the user row `FOR SHARE`, then the day lock. The worker takes only the day lock. Nothing takes a user row while holding a day lock, so these orders cannot deadlock.
+- **Selfie viewing.**
+  - A 60-second presigned GET URL. It is allowed for the punch's owner, and for anyone whose `attendance:approve` covers the owner (managers and Site Admins in scope; HR Admin and Tenant Admin tenant-wide).
+  - "HR only" maps to `HR_ADMIN` through `attendance:approve` at tenant scope, because no separate HR permission exists. A peer whose `attendance:read` covers the person is refused (403 `out-of-scope`).
+  - Every view writes `punch.selfie_viewed` (viewer, punch, owner, `expiresAt`) in the same transaction, including views of one's own selfie.
+  - The URL is not stored. The response is `Cache-Control: no-store`.
+- **Map data.** One person's punches for one work date, with positions, accuracy, flags, and reviews, plus the site's active geofences and any geofence a punch was inside (which may since have been deactivated). It requires `attendance:approve` covering the person. A view by anyone other than the person writes `attendance.map_viewed` (entity `User`, with `workDate` and `punchCount`, no coordinates).
+- **View limits.**
+
+  | Route | Limit per viewer | Window |
+  |---|---|---|
+  | Selfie | 30 | 10 minutes |
+  | Day map | 60 | 10 minutes |
+
+  - Views are counted in the new table `attendance_view_events` (`viewerId`, `kind`, `createdAt` from the app clock). The count and the insert run under a per-viewer, per-kind transaction advisory lock (`pg_advisory_xact_lock`), so concurrent views cannot exceed the limit. Nothing here needs Redis. The concurrency test holds back every view's insert with a table lock so all of them count first; it fails (8 of 8 views get through where 3 were left) with the advisory lock removed.
+  - Over the limit, the response is 429 `view-limit-reached` with `Retry-After` until the oldest view in the window expires.
+  - A person's own views count, including their own map views, which are not audited.
+  - The table has RLS, FORCE, the `tenant_isolation` policy, and `SELECT, INSERT` only for `app_user`.
+- **Retention: Phase 2 retention job.** Retention for `attendance_view_events` and `punch_reviews` belongs to the Phase 2 retention job (Section 8.3.6), with selfies and coordinates. View events are only needed for the 10-minute window, so the job can delete anything older. Reviews explain why a punch stopped counting, so they should be kept as long as the punch is. Both tables give `app_user` only `SELECT, INSERT`, so the job needs its own limited role, as already decided for punches.
+- **Audit.** `punch.reviewed` (entity `PunchReview`: punch, owner, reviewer, decision, and `commentLength`, never the comment text, as in "Audit redaction"), `attendance_day.finalized` on re-finalization, `punch.selfie_viewed`, and `attendance.map_viewed`. Each is written in the same transaction as the action.
+- **Migration order.** The 8e migration is `20261206140000_attendance_review`, so it sorts after the 8d follow-up migration `20261206130000_regularization_supersession`. It was renamed from `20261206120000` before either was committed or pushed.
+- Reason: the request's design, and the owner's review of 8e. The board shares the punch endpoint's session rule, filters use current placement, and the recompute runs in the review's transaction. Each reuses a rule that already exists instead of adding schema or another queue path.
 
 **2026-12-05: Regularization requests and approval (deliverable 8d).**
 Owner design from the 8d request; the choices below fill in where it left room. Code is in the backend repo, `src/attendance/regularization*.ts`.
