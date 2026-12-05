@@ -260,6 +260,57 @@ The board, the register, and the queue never return coordinates, device ids, or 
 - `punch.selfie_viewed` (entity `Punch`): `{ userId, expiresAt }`.
 - `attendance.map_viewed` (entity `User`): `{ workDate, punchCount }`.
 
+## Tasks (`/api/v1`)
+
+Core tasks, statuses, Kanban ordering, watchers, and activity (step 9a; comments, attachments, recurrence, and reminders come later). Design and choices are in `docs/DECISIONS.md`, "Tasks core (deliverable 9a)" and "Kanban ordering (deliverable 9a)". Every route needs a verified session. No task route depends on Redis.
+
+| Method and path | Permission | Success | Notes |
+|---|---|---|---|
+| `GET /task-statuses` | `tasks:read` | 200 `[status]` | Live statuses in position order. `?includeInactive=true` adds deactivated ones after them. |
+| `POST /task-statuses` | `settings:write` (tenant) | 201 status | `{ name, category, position? }`. Without `position`, it goes last. |
+| `PATCH /task-statuses/:statusId` | `settings:write` (tenant) | 200 status | Any of `name`, `category`, `position`. |
+| `DELETE /task-statuses/:statusId` | `settings:write` (tenant) | 200 status | Deactivates; never deletes. |
+| `POST /tasks` | `tasks:write` | 201 task | `{ title, description?, priority?, statusId?, assigneeId?, startAt?, dueAt?, parentId? }`. |
+| `GET /tasks` | `tasks:read` | 200 `{ items, nextCursor }` | Visible tasks; filters and sorts below. |
+| `GET /tasks/mine` | `tasks:read` | 200 `{ items, nextCursor }` | The same, for tasks assigned to the caller. `assigneeId` is not accepted. |
+| `GET /tasks/board` | `tasks:read` | 200 `{ columns: [{ status, items, nextCursor }] }` | Every live status in position order. `?limit` per column (1 to 100, default 20) and the list filters `assigneeId`, `creatorId`, `priority`, `hasParent`, `watching`, `q`, and `archived`. |
+| `GET /tasks/board/:statusId` | `tasks:read` | 200 `{ items, nextCursor }` | One column's next page: `?cursor` from the board, the same `limit` and filters. 404 for an unknown status. |
+| `GET /tasks/:taskId` | `tasks:read` | 200 task | |
+| `PATCH /tasks/:taskId` | `tasks:write` | 200 task | `{ version, ... }` with any create field except `parentId`; `null` clears an optional one. |
+| `POST /tasks/:taskId/move` | `tasks:write` | 200 task | `{ version, statusId, afterTaskId? }`. `afterTaskId` null or absent puts the task at the top. |
+| `DELETE /tasks/:taskId?version=` | `tasks:write` | 200 task | Archives (soft delete). |
+| `POST /tasks/:taskId/restore` | `tasks:write` | 200 task | `{ version }`. |
+| `GET /tasks/:taskId/activity` | `tasks:read` | 200 `{ items, nextCursor }` | Newest first. |
+| `GET /tasks/:taskId/watchers` | `tasks:read` | 200 `{ items: [{ userId, name, createdAt }], nextCursor }` | Ordered by name. |
+| `POST /tasks/:taskId/watchers` | `tasks:read` | 204 | `{ userId }`. Idempotent. |
+| `DELETE /tasks/:taskId/watchers/:userId` | `tasks:read` | 204 | Idempotent. |
+
+**Who sees and changes a task.** A task is visible to its creator, its assignee, its watchers, and anyone whose `tasks:read` covers its owner (the assignee, or the creator while unassigned). Any other task, or another tenant's, is 404. Only the creator and the assignee can change fields, move, archive, or restore it (403 `task-not-editable` for others). Assigning anyone but yourself needs `tasks:assign` covering them (403 `out-of-scope` otherwise) and an `ACTIVE` user (400 on `assigneeId`); any assignee change needs `tasks:assign`, and a non-editor also needs it to cover the current owner. Watching or unwatching yourself needs only visibility; doing it for someone else needs `tasks:assign` covering them, and they must be `ACTIVE` and able to see the task without the watch (409 `watcher-cannot-see-task`).
+
+**Status.** `{ id, name, category, position, active, createdAt, updatedAt }`. `category` is `TODO`, `IN_PROGRESS`, `REVIEW`, or `DONE`. Names are 1 to 50 characters, unique among live statuses ignoring case (409 `task-status-name-taken`). At most 20 live statuses (409 `task-status-limit`, with `limit`). Deactivating a status, or changing its category, while any task uses it (archived ones included) is 409 `task-status-in-use` with `taskCount` and `archivedTaskCount`. A change that would leave no live `TODO` or `DONE` status is 409 `task-status-category-required` with `category`. A deactivated status is 409 `task-status-inactive` on `PATCH` and `DELETE`, and 400 on `statusId` in task requests.
+
+**Task.** `{ id, title, description, status: { id, name, category }, priority, assigneeId, creatorId, parentId, startAt, dueAt, completedAt, overdue, version, archivedAt, createdAt, updatedAt, subtaskCount, openSubtaskCount, watching }`. Write responses add `warnings`. List and board items leave out `description`, `subtaskCount`, `openSubtaskCount`, and `watching`.
+- `title` is 1 to 200 characters and `description` at most 5000, both plain text (trimmed; no control characters except line breaks in the description). Render them as text, never as HTML.
+- `priority` is `LOW`, `MEDIUM` (default), `HIGH`, or `URGENT`. `statusId` defaults to the first live `TODO` status.
+- `startAt` and `dueAt` are ISO 8601 with an offset (`Z` or `+05:30`) and come back in UTC. `dueAt` may not be before `startAt` (400).
+- `completedAt` is set when the task enters a `DONE` status and cleared when it leaves. `overdue` is true when `dueAt` is past and the status is not `DONE`. `archivedAt` is set while archived.
+- `parentId` makes a subtask: the parent must be a live, visible, top-level task (400 on `parentId`), with fewer than 50 live subtasks (409 `subtask-limit-reached`, with `limit`).
+- `warnings` is `[]`, or `[{ code: 'open-subtasks', openSubtaskCount }]` when a change completes a top-level task whose subtasks are not all done. The change still succeeds.
+
+**Versions.** Every change needs the `version` from the last read and returns the new one. A stale version is 409 `task-version-conflict` with `currentVersion`: read the task again, then retry. A `PATCH` that changes nothing returns the task with the same version.
+
+**Board order.** A new, restored, or re-statused task goes to the end of its column. A move places the task after `afterTaskId`, which must be a live task in the target status that the caller can see, and not the task itself (400 on `afterTaskId`). Columns are ordered by a server-side key that clients never see; use the board's order.
+
+**Archive and restore.** Archiving a top-level task also archives its live subtasks. Restoring it brings back the subtasks archived with it. Restoring a subtask needs its parent live (409 `parent-task-archived`) and under the subtask limit. An archived task cannot be changed, moved, or watched (409 `task-archived`); restoring a live one is 409 `task-not-archived`.
+
+**List filters.** `statusId`, `category`, `assigneeId`, `creatorId`, `priority`, `dueFrom` and `dueTo` (inclusive, ISO 8601 with an offset; `dueTo` before `dueFrom` is 400), `overdue`, `hasParent`, `parentId`, and `watching` (`true` or `false`), `q` (case-insensitive title substring, at most 100 characters; `%`, `_`, and `\` match literally), and `archived` (`exclude` by default, `include`, or `only`). `sort` is `createdAt`, `-createdAt` (default), `dueAt`, `-dueAt`, `priority`, or `-priority`; ties break by id, and tasks without a due date come last in both due-date orders. `limit` is 1 to 100 (default 50). A cursor works only with the sort and filters it came from; a malformed cursor, or one from another sort, is 400 on `cursor`.
+
+**Activity item.** `{ id, type, actorId, changes, userId?, watcher?, createdAt }`. `type` is `CREATED`, `UPDATED`, `STATUS_CHANGED`, `ASSIGNED`, `MOVED`, `ARCHIVED`, `RESTORED`, or `WATCHER_CHANGED`. `changes` is `[{ field, from, to }]` with values for ids, enums, and dates; a `title` or `description` change is listed by name only. A watcher change has `userId` and `watcher` (`added` or `removed`).
+
+**Daily limit.** At most 100 task creations per user per local day (the user's timezone, else their site's, else the tenant's), counted in the database; archived tasks count. Over it: 429 `task-daily-limit` with `limit` and `Retry-After` (seconds until local midnight).
+
+**Audit.** Each change writes an audit entry in the same transaction: `task.created`, `task.updated`, `task.moved` (with `afterTaskId`), `task.archived` (with `subtasksArchived`, or `archivedWithTaskId` on each subtask), `task.restored` (with `subtasksRestored` or `restoredWithTaskId`), `task.watcher_added`, `task.watcher_removed`, `task_status.created`, `task_status.updated`, `task_status.deactivated`, and `task_status.seeded` (SYSTEM, when a tenant gets its default statuses). Snapshots hold ids, enums, dates, and the version, plus `changedFields`; never the title or description.
+
 ## Users (`/api/v1/users`)
 
 All routes need a verified session. Every change writes an audit row in the same transaction, with name, email, and phone shown as `[redacted]` and a `changed` list. There is no hard delete. Routes with a fixed path (`directory`, `me`, `import`) are matched before `/:userId`.
