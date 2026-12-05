@@ -137,7 +137,7 @@ Both routes need a verified session and `attendance:write`, and act for the sess
 
 **Punch body.** `type` (`IN` or `OUT`), `lat` (-90 to 90), `lng` (-180 to 180), `accuracyM` (0 to 50000, metres), `clientTime` (ISO 8601 with an offset or `Z`: the device's clock at the moment of the punch), and optionally `deviceId` and `selfieKey`. The idempotency key is a client-generated UUID in the `Idempotency-Key` header or as `idempotencyKey`; one is required, and if both are sent they must match (400). Keys are per user and compared without case.
 
-**Response.** `punch`: `{ id, type, serverTime, clientTime, position: { lat, lng }, accuracyM, status (ACCEPTED, FLAGGED, REJECTED), flags, rejectionReason (OUTSIDE_GEOFENCE, NO_ACTIVE_GEOFENCE, or null), geofenceId (the nearest active fence), withinGeofence, distanceM, siteId, workDate, selfieKey, source }`. `day`: the attendance day the punch belongs to, computed at response time: `{ workDate, status, firstIn, lastOut, workedMinutes, lateMinutes, earlyOutMinutes, overtimeMinutes, breakMinutes, reviewFlags, shift }`, where `shift` is the timing used (`{ shiftId, startTime, endTime, breakMinutes, graceMinutes, overtimeThresholdMinutes, workingDays }`) or `null`, and `reviewFlags` lists `WORKED_ON_LEAVE`, `WORKED_ON_HOLIDAY`, and `WORKED_ON_WEEKOFF` when the user punched on such a day (the punches still decide the status). Day statuses: `PRESENT`, `ABSENT`, `LEAVE` (approved full-day leave), `HOLIDAY`, `WEEKOFF`, `INCOMPLETE` (checked in, not out), `HALF_DAY`, and `REGULARIZATION_PENDING` (reserved: not set until the regularization step); precedence in `docs/DECISIONS.md`, "Attendance day precedence". The stored day is written by the worker shortly after. The worker also stores `ABSENT`, `LEAVE`, `HOLIDAY`, and `WEEKOFF` days for closed dates without punches, and finalizes days once they are older than `regularizationWindowDays`; a finalized day no longer changes. There is no endpoint to read stored days yet.
+**Response.** `punch`: `{ id, type, serverTime, clientTime, position: { lat, lng }, accuracyM, status (ACCEPTED, FLAGGED, REJECTED), flags, rejectionReason (OUTSIDE_GEOFENCE, NO_ACTIVE_GEOFENCE, or null), geofenceId (the nearest active fence), withinGeofence, distanceM, siteId, workDate, selfieKey, source }`. `day`: the attendance day the punch belongs to, computed at response time: `{ workDate, status, firstIn, lastOut, workedMinutes, lateMinutes, earlyOutMinutes, overtimeMinutes, breakMinutes, reviewFlags, shift }`, where `shift` is the timing used (`{ shiftId, startTime, endTime, breakMinutes, graceMinutes, overtimeThresholdMinutes, workingDays }`) or `null`, and `reviewFlags` lists `WORKED_ON_LEAVE`, `WORKED_ON_HOLIDAY`, and `WORKED_ON_WEEKOFF` when the user punched on such a day (the punches still decide the status). Day statuses: `PRESENT`, `ABSENT`, `LEAVE` (approved full-day leave), `HOLIDAY`, `WEEKOFF`, `INCOMPLETE` (checked in, not out), `HALF_DAY`, and `REGULARIZATION_PENDING` (the user has an open regularization request for the date; the minutes are still computed and stored, the day is stored only when it would be without the request, and it is not finalized until the request closes); precedence in `docs/DECISIONS.md`, "Attendance day precedence". The stored day is written by the worker shortly after. The worker also stores `ABSENT`, `LEAVE`, `HOLIDAY`, and `WEEKOFF` days for closed dates without punches, and finalizes days once they are older than `regularizationWindowDays`; a finalized day no longer changes. There is no endpoint to read stored days yet.
 
 **Read `punch.status`, not the HTTP code.** A punch rejected by `BLOCK` is 201, a replay is 200, and both carry a punch. Whether the punch counts is `punch.status`: `ACCEPTED` and `FLAGGED` count, `REJECTED` does not (show `rejectionReason`). Only refusals (4xx with Problem Details) save nothing.
 
@@ -155,7 +155,7 @@ Steps 1 to 4 save nothing when they answer. Otherwise the punch is saved with it
 
 Other errors: 403 `consent-required` until the user has recorded location consent (`POST /auth/consent`); 400 on `selfieKey` for a key that is not the caller's own upload, not uploaded yet, not a JPEG of at most 2 MB, or already used for a punch; 503 `selfie-storage-unavailable` when a selfie can't be checked. While Redis is down, punches still save; the day is recomputed by the worker's sweep within 5 minutes of Redis coming back.
 
-**Changes that recompute days.** Creating, moving, or deleting a holiday, and creating, changing, or deleting a shift assignment, recompute the affected dates of the last 62 days that are not finalized, in the worker, shortly after the response. The response does not wait for it.
+**Changes that recompute days.** Creating, moving, or deleting a holiday, and creating, changing, or deleting a shift assignment, recompute the affected dates of the last 62 days that are not finalized, in the worker, shortly after the response. The response does not wait for it. Regularization requests recompute their day in their own transaction instead (below).
 
 ### Offline queue contract (not built yet)
 
@@ -184,6 +184,38 @@ Each queued item:
 - **Offline punches keep the client time.** The synced punch's `clientTime` is `capturedAt`, and its work date and day status follow that time; `serverTime` is when the server received it. Every synced punch gets the flag `OFFLINE_SYNC` (added with the sync endpoint), so it is `FLAGGED` and visible to reviewers.
 - **Maximum age.** An item older than a maximum age at sync is refused with a per-item Problem Details. The value is fixed in the PWA step.
 - Items sync oldest first. Each gets a per-item result like `POST /punch` (the punch, a replay, or the Problem Details of a refusal), so one bad item does not block the rest.
+
+## Attendance regularization (`/api/v1/attendance/regularization-requests`)
+
+A user asks to correct one work date; an approver with `attendance:approve` decides. Rules and design in `docs/DECISIONS.md`, "Regularization requests and approval (deliverable 8d)". All routes need a verified session. Request bodies are whitelisted: unknown fields (including `userId`) are 400.
+
+| Method and path | Permission | Success | Notes |
+|---|---|---|---|
+| `POST /` | `attendance:write` | 201 request | For the session user only. Body below. |
+| `GET /mine` | `attendance:write` | 200 `{ items, nextCursor }` of requests | The caller's own requests, newest first. Optional `status` (`PENDING`, `APPROVED`, `REJECTED`, `CANCELLED`), `limit` (1 to 100, default 50), `cursor`. |
+| `POST /:requestId/cancel` | `attendance:write` | 200 `{ request, day }` | Own requests only (another user's id is 404). Only while `PENDING`. |
+| `GET /pending` | `attendance:approve` | 200 `{ items, nextCursor }` of pending items | Open requests of users the caller's scope covers, excluding the caller's own, oldest first. `limit` and `cursor` as above. |
+| `POST /:requestId/approve` | `attendance:approve` | 200 `{ request, day }` | Body `{ comment? }` (at most 500 characters). |
+| `POST /:requestId/reject` | `attendance:approve` | 200 `{ request, day }` | Body `{ comment }`, required: 3 to 500 characters after trimming. |
+
+**Create body.** `workDate` (`YYYY-MM-DD`), `correctionType` (`MISSED_IN`, `MISSED_OUT`, `WRONG_TIMES`, `MISSED_BOTH`), `proposedIn` and `proposedOut` (ISO 8601 with an offset or `Z`), and `reason` (10 to 500 characters after trimming). The work date must be today or earlier in the site timezone and no older than `regularizationWindowDays` (checked when the request is made, not when it is decided). The user must have a shift assignment and be in an active period on that date. Both times must lie on the work date in the site timezone (an overnight shift extends the range to its end on the next day), not in the future, with `proposedOut` after `proposedIn` and less than 24 hours apart. The type must fit the day's counted punches: `MISSED_BOTH` needs none, `MISSED_IN` no check-in, `MISSED_OUT` a check-in left open, and `WRONG_TIMES` at least one punch.
+
+**Request.** `{ id, userId, workDate, correctionType, proposedIn, proposedOut, reason, status, reviewerId, reviewedAt, reviewComment, createdAt }`. `reason` and `reviewComment` are plain text as typed; clients must render them as text, never as HTML.
+
+**Pending item.** The request, plus `requester` (`{ id, name, employeeCode }`), `punches` (that date's punches: `{ id, type, occurredAt, serverTime, status, flags, rejectionReason, source, regularizationRequestId }`), and `day` (the stored day, or `null`). Approvers never see coordinates, accuracy, geofence distances, device ids, or selfies here.
+
+**Decision response** (approve, reject, and cancel). `request`, and `day`: the stored day as recomputed in the same transaction (`{ workDate, status, firstIn, lastOut, workedMinutes, lateMinutes, earlyOutMinutes, overtimeMinutes, breakMinutes, reviewFlags, finalizedAt }`), or `null` when no day is stored yet (for example, today with no punches before the day closes).
+
+- **Approve** adds an `IN` and an `OUT` punch at the proposed times with `source: REGULARIZATION` (no position, `ACCEPTED`, no flags) and recomputes the day. The original punches are kept but no longer count for the day's times. A day that was already finalized is recomputed and finalized again. Regularization punches are never compared against later device punches (duplicate, open-session, travel, or static-location checks). Before approving, the server checks again that the requester has a shift assignment on the date and is active on it; if not, 409 `requester-not-eligible` with `reason` (`no-shift-assignment` or `not-active-on-date`), the request stays `PENDING`, and it can be rejected.
+- **Reject** and **cancel** leave the punches alone and recompute the day, so `day` no longer shows `REGULARIZATION_PENDING`. A finalized day stays as it was.
+
+Nothing on these routes needs Redis: while it is down, every route here works as usual.
+
+**Limits.** At most 31 open requests per user (409 `too-many-open-requests`) and one per work date (409 `regularization-request-open`); at most 5 new requests per user per day in the site timezone, whatever their status now (429 `regularization-daily-limit` with `limit` and `Retry-After` until local midnight; refused requests don't count).
+
+**Errors.** 422 `regularization-date-in-future`, `regularization-window-closed` (with `windowDays`), `no-shift-assignment`, `not-active-on-date`, `regularization-times-invalid` (with `detail`), and `correction-type-mismatch`; 409 `regularization-request-closed` when the request is no longer `PENDING` (also the loser of two concurrent decisions); 409 `requester-not-eligible` on approve, as above; 403 `self-approval-forbidden` for a decision on one's own request, at any scope; 403 `out-of-scope` when the requester is outside the caller's scope; 404 for an unknown id or another tenant's.
+
+**Audit.** `regularization_request.created`, `.cancelled`, `.approved`, and `.rejected`, each with before and after snapshots that keep the lengths of the reason and comment (`reasonLength`, `reviewCommentLength`) but never their text; `punch.created` for each regularization punch (without coordinates); and `attendance_day.finalized` when an approved day is finalized again.
 
 ## Users (`/api/v1/users`)
 
