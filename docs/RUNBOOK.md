@@ -63,7 +63,25 @@ A user who lost their authenticator and recovery codes needs an MFA reset: `POST
 
 - **Defaults:** `GEO_OUTSIDE_FENCE_DEFAULT` (`BLOCK`, `FLAG`, or `ALLOW`; default `FLAG`) and `GEO_ACCURACY_THRESHOLD_M` (5 to 1000; default 100) are the base for every tenant. The API refuses to start with any other value. A tenant's own values (`PATCH /attendance-policy`) and a site's override replace them. Changing an env value changes every tenant that has not set its own.
 - **A site with no active geofence under `BLOCK`:** the API refuses to deactivate the last active geofence while the site's effective policy is `BLOCK`, but it lets an admin set `BLOCK` on a site with no geofences. Every punch there will be rejected (deliverable 8b). If employees at a site report that every punch is refused, check `GET /sites/:siteId/geofences` and `GET /sites/:siteId/attendance-policy` first.
+- **Punches refused with 403 `consent-required`:** the user has not accepted location capture (`POST /auth/consent`). There is no admin override; the user must consent.
+- **Shift edits and history:** each stored attendance day keeps the shift timing it was first computed with (`attendance_days.shift*` columns). Editing a shift or an assignment changes days computed after the edit, not days already stored.
 - **A shift can't be deactivated:** the 409 `shift-in-use` counts live and future assignments, including those of deactivated users. Delete the ones that have not started, and end the started ones with `effectiveTo` (today at the earliest; past dates can't change). An assignment ending today still counts until the day is over in the user's timezone, so the shift can be deactivated the next day.
+
+## Selfie storage
+
+Selfies go to S3-compatible storage (SeaweedFS locally, the `s3` service in `infra/docker-compose.yml`). The backend needs all four of `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_FILE`, and `S3_SECRET_KEY_FILE`, or none; it refuses to start with only some. `S3_REGION` defaults to `us-east-1`. `S3_PUBLIC_ENDPOINT` is the address devices upload to, when it differs from the one the API reaches (for example `http://127.0.0.1:8333` for a browser on the host while the API uses `http://s3:8333`).
+
+- **Without storage,** `POST /attendance/selfie-uploads` and any punch carrying a `selfieKey` return 503 `selfie-storage-unavailable`. Punches without a selfie still work, so leave `selfieRequired` off until storage is set up.
+- **The bucket** is not created by the API. Create it once per environment, for example `aws --endpoint-url http://127.0.0.1:8333 s3 mb s3://<bucket>` with the key pair from `infra/.env`. Keep it private: devices upload through presigned URLs only (5 minutes, JPEG, at most 2 MB, under `tenants/<tenantId>/selfies/<userId>/`).
+- **Credentials** are files, like the other secrets. Use a key pair limited to the bucket in production.
+
+## Attendance day recompute
+
+Each punch queues a recompute of its day (`attendance-recompute` queue), and the worker stores the result in `attendance_days` with an `attendance_day.computed` audit row (actor `SYSTEM`). The punch response already shows the day as computed at that moment.
+
+- **When Redis is down,** punches still save and answer. The API waits at most 2 seconds for the queue, then logs `Could not queue the attendance recompute for punch <id>` as a warning. Nothing needs replaying by hand.
+- **The sweep** runs in the worker every 5 minutes. It finds days in the last 7 days whose stored punch count differs from the punches recorded, and recomputes them. After an outage, stored days catch up within 5 minutes of Redis and the worker being back. An outage longer than 7 days leaves older days unstored; there is no manual recompute command yet.
+- **If stored days stay stale,** check that the worker is running and its logs for `Recompute sweep failed for user <id> on <date>`.
 
 ## Rate limits and lockout behavior
 

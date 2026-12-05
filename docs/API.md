@@ -126,6 +126,57 @@ Overlapping ranges for the same user are refused with 409 `shift-assignment-over
 
 Errors: 400 `validation-failed` for out-of-range values, bad dates and times, `effectiveTo` before `effectiveFrom`, and dates outside 2000-01-01 to 2100-12-31; 403 `out-of-scope` for a site or user outside your grant; 404 `not-found` for another tenant's or a deactivated row.
 
+## Attendance punch (`/api/v1/attendance`)
+
+Both routes need a verified session and `attendance:write`, and act for the session user only. The body has no user field: sending `userId` (or any unknown field) is 400. The server sets the time, site, geofence, flags, and status.
+
+| Method and path | Permission | Success | Notes |
+|---|---|---|---|
+| `POST /punch` | `attendance:write` | 201 `{ punch, day, replayed: false }`; 200 with `Idempotent-Replayed: true` and `replayed: true` for a replay | Body below. Also 201 for a punch rejected by a `BLOCK` policy: it is saved with `status: REJECTED` and `rejectionReason`. |
+| `POST /selfie-uploads` | `attendance:write` | 201 `{ key, uploadUrl, method: "PUT", headers, maxBytes, expiresAt }` | A presigned upload for one selfie, valid for 5 minutes. PUT the JPEG (at most 2 MB, `Content-Type: image/jpeg`) to `uploadUrl`, then send `key` as `selfieKey`. 503 `selfie-storage-unavailable` without storage. |
+
+**Punch body.** `type` (`IN` or `OUT`), `lat` (-90 to 90), `lng` (-180 to 180), `accuracyM` (0 to 50000, metres), `clientTime` (ISO 8601 with an offset or `Z`: the device's clock at the moment of the punch), and optionally `deviceId` and `selfieKey`. The idempotency key is a client-generated UUID in the `Idempotency-Key` header or as `idempotencyKey`; one is required, and if both are sent they must match (400). Keys are per user and compared without case.
+
+**Response.** `punch`: `{ id, type, serverTime, clientTime, position: { lat, lng }, accuracyM, status (ACCEPTED, FLAGGED, REJECTED), flags, rejectionReason (OUTSIDE_GEOFENCE, NO_ACTIVE_GEOFENCE, or null), geofenceId (the nearest active fence), withinGeofence, distanceM, siteId, workDate, selfieKey, source }`. `day`: the attendance day the punch belongs to, computed at response time: `{ workDate, status, firstIn, lastOut, workedMinutes, lateMinutes, earlyOutMinutes, overtimeMinutes, breakMinutes, shift }`, where `shift` is the timing used (`{ shiftId, startTime, endTime, breakMinutes, graceMinutes, overtimeThresholdMinutes, workingDays }`) or `null`. Day statuses: `PRESENT`, `ABSENT`, `LEAVE` (on approved leave), `HOLIDAY`, `WEEKOFF`, `INCOMPLETE` (checked in, not out), `HALF_DAY`, `REGULARIZATION_PENDING`. The stored day is written by the worker shortly after.
+
+**Evaluation order** (`PROJECT_SPEC.md` Section 8.3.2; order in `docs/DECISIONS.md`, "Punch evaluation"):
+
+1. **Idempotency.** A known key returns the stored punch (200). The new payload is ignored.
+2. **Duplicate.** The same `type` as the last counted punch within `duplicatePunchWindowSeconds` (inclusive) returns that punch (200). Rejected punches don't count.
+3. **State.** `IN` with an open session is 409 `already-checked-in`; `OUT` without one is 409 `not-checked-in`. A check-in with no check-out stays open for 24 hours.
+4. **Selfie.** If the effective policy has `selfieRequired`, a punch without `selfieKey` is 422 `selfie-required`.
+5. **Flags.** The geofence distance, then `LOW_ACCURACY` (accuracy over `accuracyThresholdM`), then the outside-fence policy (`BLOCK` rejects with `OUTSIDE_GEOFENCE` or, with no active fence, `NO_ACTIVE_GEOFENCE`; `FLAG` adds `OUTSIDE_GEOFENCE`; `ALLOW` passes), then `CLOCK_SKEW` (`clientTime` more than `clockSkewLimitMinutes` from the server), then `IMPOSSIBLE_TRAVEL` (over `impossibleTravelKmh` from the last accepted or flagged punch, after subtracting both fixes' accuracy; rejected punches are skipped), then `STATIC_LOCATION` (this punch and the 4 before it at identical coordinates to 6 decimals). A value exactly at a limit passes. Any flag makes the punch `FLAGGED`.
+
+Steps 1 to 4 save nothing when they answer. Otherwise the punch is saved with its audit row (`punch.created`, without coordinates) in one transaction.
+
+Other errors: 403 `consent-required` until the user has recorded location consent (`POST /auth/consent`); 400 on `selfieKey` for a key that is not the caller's own upload, not uploaded yet, not a JPEG of at most 2 MB, or already used for a punch; 503 `selfie-storage-unavailable` when a selfie can't be checked. While Redis is down, punches still save; the day is recomputed by the worker's sweep within 5 minutes of Redis coming back.
+
+### Offline queue contract (not built yet)
+
+The PWA queues punches it could not send, and a later deliverable adds the sync endpoint. Until then, this is the shape both sides build to. The sync endpoint does not exist yet; do not send queued punches to `POST /punch` with a changed `clientTime`.
+
+Each queued item:
+
+```json
+{
+  "idempotencyKey": "00000000-0000-4000-8000-000000000001",
+  "punch": { "type": "IN", "lat": 18.520400, "lng": 73.856700, "accuracyM": 12, "selfieKey": null },
+  "capturedAt": "2026-12-05T09:02:11.481+05:30",
+  "device": {
+    "deviceId": "pwa-3f9c2a",
+    "sequence": 41,
+    "signature": "base64url(ECDSA P-256 SHA-256 over the canonical item)"
+  }
+}
+```
+
+- `idempotencyKey`: generated when the punch is captured and never changed, so a retry, a replay after reconnecting, and a duplicate upload all resolve to one punch.
+- `punch`: the `POST /punch` body without `clientTime`.
+- `capturedAt`: the device clock at capture, with its offset. This is the original timestamp. The server records its own receive time and evaluates clock skew against the device's clock offset reported at sync, not against the delay in the queue.
+- `device.sequence`: increases by one per captured punch on that device, so gaps and reordering are visible.
+- `device.signature`: made with a non-extractable key pair the PWA creates once per device (WebCrypto), whose public key is registered with the device. The signed bytes are the item without `signature`, serialized as JSON with keys in the order shown and no whitespace.
+- Items sync oldest first. Each gets a per-item result like `POST /punch` (the punch, a replay, or the Problem Details of a refusal), so one bad item does not block the rest.
+
 ## Users (`/api/v1/users`)
 
 All routes need a verified session. Every change writes an audit row in the same transaction, with name, email, and phone shown as `[redacted]` and a `changed` list. There is no hard delete. Routes with a fixed path (`directory`, `me`, `import`) are matched before `/:userId`.

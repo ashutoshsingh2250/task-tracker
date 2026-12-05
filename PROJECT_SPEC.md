@@ -321,7 +321,7 @@ model AttendanceDay {
   lateMinutes     Int      @default(0)
   earlyOutMinutes Int      @default(0)
   overtimeMinutes Int      @default(0)
-  status          AttendanceStatus   // PRESENT | ABSENT | LEAVE | HOLIDAY | WEEKOFF | INCOMPLETE
+  status          AttendanceStatus   // PRESENT | ABSENT | LEAVE | HOLIDAY | WEEKOFF | INCOMPLETE | HALF_DAY | REGULARIZATION_PENDING
   computedAt      DateTime @db.Timestamptz
   createdAt       DateTime @default(now()) @db.Timestamptz
   updatedAt       DateTime @updatedAt @db.Timestamptz
