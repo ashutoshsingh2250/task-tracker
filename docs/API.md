@@ -262,7 +262,7 @@ The board, the register, and the queue never return coordinates, device ids, or 
 
 ## Tasks (`/api/v1`)
 
-Core tasks, statuses, Kanban ordering, watchers, and activity (step 9a; comments, attachments, recurrence, and reminders come later). Design and choices are in `docs/DECISIONS.md`, "Tasks core (deliverable 9a)" and "Kanban ordering (deliverable 9a)". Every route needs a verified session. No task route depends on Redis.
+Core tasks, statuses, Kanban ordering, watchers, and activity (step 9a; comments and attachments are in progress; recurrence and reminders come later). Design and choices are in `docs/DECISIONS.md`, "Tasks core (deliverable 9a)" and "Kanban ordering (deliverable 9a)". Every route needs a verified session. No task route depends on Redis.
 
 | Method and path | Permission | Success | Notes |
 |---|---|---|---|
@@ -284,6 +284,15 @@ Core tasks, statuses, Kanban ordering, watchers, and activity (step 9a; comments
 | `GET /tasks/:taskId/watchers` | `tasks:read` | 200 `{ items: [{ userId, name, createdAt }], nextCursor }` | Ordered by name. |
 | `POST /tasks/:taskId/watchers` | `tasks:read` | 204 | `{ userId }`. Idempotent. |
 | `DELETE /tasks/:taskId/watchers/:userId` | `tasks:read` | 204 | Idempotent. |
+| `POST /tasks/:taskId/comments` | `tasks:read` | 201 comment | `{ body }`. Plain text, 1 to 5000 characters after trimming. |
+| `GET /tasks/:taskId/comments` | `tasks:read` | 200 `{ items, nextCursor }` | Newest first; `limit` 1 to 100 (default 50). |
+| `PATCH /tasks/comments/:commentId` | `tasks:read` | 200 comment | `{ body }`. Only the author may edit. |
+| `DELETE /tasks/comments/:commentId` | `tasks:read` | 204 | Only the author may remove; soft-deletes the comment. |
+| `POST /tasks/:taskId/attachments/url` | `tasks:read` | 201 attachment | `{ fileName, contentType, sizeBytes }`. Creates attachment metadata and returns a 5-minute presigned PUT URL and `objectKey`. Max 20 live attachments per task; each declared size is 1 byte to 25 MiB. Requires configured S3 storage (503 otherwise). |
+| `GET /tasks/:taskId/attachments` | `tasks:read` | 200 `[attachment]` | Live attachment metadata; `uploadUrl` is null. |
+| `DELETE /tasks/attachments/:attachmentId` | `tasks:read` | 204 | Soft-deletes the attachment metadata. |
+
+A comment response is `{ id, taskId, authorId, body, mentionedUserIds, deletedAt, createdAt, updatedAt }`. Comments are plain text and must never be rendered as HTML. A mention is written as `@[user-uuid]`; only active users in the task's tenant are included in `mentionedUserIds`. The author can create at most 10 comments per task per rolling minute (429 `comment-rate-limit`). Mention notifications are deferred to deliverable 12. Attachment objects are uploaded directly to the signed URL using the exact declared `Content-Type` and `Content-Length`; the signed URL is temporary and must not be persisted or shared.
 
 **Who sees and changes a task.** A task is visible to its creator, its assignee, its watchers, and anyone whose `tasks:read` covers its owner (the assignee, or the creator while unassigned). Any other task, or another tenant's, is 404. Only the creator and the assignee can change fields, move, archive, or restore it (403 `task-not-editable` for others). Assigning anyone but yourself needs `tasks:assign` covering them (403 `out-of-scope` otherwise) and an `ACTIVE` user (400 on `assigneeId`); any assignee change needs `tasks:assign`, and a non-editor also needs it to cover the current owner. Watching or unwatching yourself needs only visibility; doing it for someone else needs `tasks:assign` covering them, and they must be `ACTIVE` and able to see the task without the watch (409 `watcher-cannot-see-task`).
 

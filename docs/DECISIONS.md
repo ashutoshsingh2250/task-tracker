@@ -14,6 +14,9 @@ Format: date, decision, reason. Newest first within each section. Agents add ent
 
 ## Accepted
 
+**2026-12-06: Comments and attachments (deliverable 9b).**
+Comment mentions use `@[user-uuid]` and resolve only to active users in the task's tenant; unknown, inactive, malformed, and cross-tenant IDs are ignored. Comments are limited to 10 per author per task per rolling minute, enforced by a transaction-scoped advisory lock and database count. Attachment registration creates metadata and returns a 5-minute S3-compatible PUT URL with the declared content type and length signed; the response is `no-store`, and list responses contain no reusable upload URL. Metadata removal is soft delete. Notification delivery is deferred to deliverable 12, with its hook point recorded under "Notification hook points for deliverable 12 (tasks)". The targeted 9b integration tests pass (15 tests), and the full backend integration suite passes (593 tests), alongside 362 unit tests, lint, typecheck, build, and OpenAPI export. Owner accepted 9b on 2026-12-06.
+
 **2026-12-07: Tasks core (deliverable 9a).**
 Owner design for step 9a (core tasks, statuses, Kanban ordering, watchers, and activity; no comments, attachments, recurrence, reminders, notifications, or frontend). Code is in the backend repo, `src/tasks/`; migration `20261207090000_tasks_core`. Choices where the owner design was silent are marked **(choice)**.
 - **Statuses.**
@@ -50,11 +53,12 @@ Owner design for step 9a (core tasks, statuses, Kanban ordering, watchers, and a
 - **Tests.** Same-slot and top-of-column moves until rebalancing, a seeded random walk across two columns, concurrent moves in one column, including concurrent rebalances, and concurrent moves in both directions between two columns. After each, keys are checked to be distinct, positive, and at least `MIN_SORT_KEY_GAP` apart, and the board order is checked against the model.
 
 **2026-12-07: Notification hook points for deliverable 12 (tasks).**
-Deliverable 9a sends no notifications. Deliverable 12 should hook in here, writing an outbox row in the same transaction as the change and sending after commit (BullMQ), so a task route never waits on Redis or a mail provider:
+Deliverable 9a and 9b send no notifications. Deliverable 12 should hook in here, writing an outbox row in the same transaction as the change and sending after commit (BullMQ), so a task route never waits on Redis or a mail provider:
 - `TasksService.create`: notify the assignee when it is not the creator.
 - `TasksService.update`: notify the new assignee on assignment or reassignment, and the watchers when the status enters a `DONE` category.
 - `TasksService.move`: notify the watchers when the move enters a `DONE` category.
 - `TaskWatchersService.add`: notify a watcher added by someone else.
+- `TaskCommentsService.create` and `update`: notify each newly mentioned active same-tenant user, once per comment, excluding the actor. The message carries task and comment ids only, never the comment body.
 - Never the actor themselves. Messages carry the task id and the change, never the description. Archive, restore, and ordering-only moves send nothing.
 
 **2026-12-06: Regularization follow-ups: corrections of a corrected date (deliverable 8d).**
