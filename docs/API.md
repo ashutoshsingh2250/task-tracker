@@ -157,9 +157,9 @@ Other errors: 403 `consent-required` until the user has recorded location consen
 
 **Changes that recompute days.** Creating, moving, or deleting a holiday, and creating, changing, or deleting a shift assignment, recompute the affected dates of the last 62 days that are not finalized, in the worker, shortly after the response. The response does not wait for it. Regularization requests recompute their day in their own transaction instead (below).
 
-### Offline queue contract (not built yet)
+### Offline queue contract
 
-The PWA queues punches it could not send, and a later deliverable adds the sync endpoint. Until then, this is the shape both sides build to. The sync endpoint does not exist yet; do not send queued punches to `POST /punch` with a changed `clientTime`.
+**The backend sync endpoint is built.** `POST /api/v1/attendance/punches/sync` replays the queued punches through the ordinary punch pipeline, oldest first, so the PWA queue (the remaining frontend step) posts to it. Do not send queued punches to `POST /punch` with a changed `clientTime` until the PWA step is done.
 
 Each queued item:
 
@@ -182,8 +182,10 @@ Each queued item:
 - `device.sequence`: increases by one per captured punch on that device, so gaps and reordering are visible.
 - `device.signature`: made with a non-extractable key pair the PWA creates once per device (WebCrypto), whose public key is registered with the device. The signed bytes are the item without `signature`, serialized as JSON with keys in the order shown and no whitespace. **The signature is untrusted input**: the key lives on a device the user controls, so a valid signature is evidence for review only. It never proves who or where, never accepts a punch, and never overrides the server's checks; an invalid or missing one is recorded, not trusted.
 - **Offline punches keep the client time.** The synced punch's `clientTime` is `capturedAt`, and its work date and day status follow that time; `serverTime` is when the server received it. Every synced punch gets the flag `OFFLINE_SYNC` (added with the sync endpoint), so it is `FLAGGED` and visible to reviewers.
-- **Maximum age.** An item older than a maximum age at sync is refused with a per-item Problem Details. The value is fixed in the PWA step.
+- **Maximum age.** An item older than `OFFLINE_PUNCH_MAX_AGE_MS` (env, default 604800000 = 7 days) is refused with a per-item Problem Details (`offline-sync-item-too-old`, 422). The PWA step fixes its own queue maximum against this.
 - Items sync oldest first. Each gets a per-item result like `POST /punch` (the punch, a replay, or the Problem Details of a refusal), so one bad item does not block the rest.
+
+**Endpoint.** `POST /api/v1/attendance/punches/sync` (permission `attendance:write`, the session user only), HTTP 200. Body: `{ items }`, a non-empty array of the queued items above, with unknown fields rejected (400). The response is `{ results }` in the input order (items run oldest first): on success each result is `{ idempotencyKey, replayed, punch, day }`, with `punch` and `day` as `POST /punch` returns them (a replay carries the stored punch and `replayed: true`); on a refusal the result carries `{ idempotencyKey, error }`, where `error` is the RFC 9457 Problem Details of that item (the item-specific refusal such as `offline-sync-item-too-old`, or the pipeline's own refusal, for example `consent-required` 403), with `punch` and `day` absent. Every synced punch stores the `OFFLINE_SYNC` flag: a punch the pipeline would accept is promoted to `FLAGGED` so reviewers see it came from the queue; a rejected punch stays rejected. The `punch.created` audit records the device evidence (`deviceId`, `sequence`, `signature`) without coordinates.
 
 ## Attendance regularization (`/api/v1/attendance/regularization-requests`)
 
