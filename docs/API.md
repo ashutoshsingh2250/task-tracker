@@ -327,6 +327,45 @@ Every 15 minutes, the worker queues one overdue reminder per live task and local
 
 **Audit.** Each change writes an audit entry in the same transaction: `task.created`, `task.updated`, `task.moved` (with `afterTaskId`), `task.archived` (with `subtasksArchived`, or `archivedWithTaskId` on each subtask), `task.restored` (with `subtasksRestored` or `restoredWithTaskId`), `task.watcher_added`, `task.watcher_removed`, `task_status.created`, `task_status.updated`, `task_status.deactivated`, and `task_status.seeded` (SYSTEM, when a tenant gets its default statuses). Snapshots hold ids, enums, dates, and the version, plus `changedFields`; never the title or description.
 
+## Leave (`/api/v1/leave`)
+
+Leave types, balances, requests, and the manager-to-HR approval chain (deliverable 10, backend). Design and choices are in `docs/DECISIONS.md`, "Leave - types, balances, requests, and the manager-to-HR approval chain (deliverable 10, backend)". Every route needs a verified session. `leave:read` always reaches the caller's own data and, for managers and above, the people in their scope; `leave:approve` reaches the requester of a pending request. Accrual and day recompute run in the worker every 15 minutes.
+
+| Method and path | Permission | Success | Notes |
+|---|---|---|---|
+| `GET /leave/types` | `leave:read` | 200 `[type]` | Active types in name order. `?includeInactive=true` adds the deactivated ones after them. |
+| `POST /leave/types` | `settings:write` (tenant) | 201 type | `{ name, code, accrual, accrualDays, allowHalfDay?, requiresHrApproval? }`. |
+| `PATCH /leave/types/:typeId` | `settings:write` (tenant) | 200 type | Any create field; nothing to change is 400. |
+| `DELETE /leave/types/:typeId` | `settings:write` (tenant) | 200 type | Deactivates; never deletes. 409 `leave-type-in-use` (with `requestCount`) or `leave-type-required`. |
+| `POST /leave/requests` | `leave:read` (self) | 201 request | The caller's own request, PENDING at the MANAGER stage, days reserved against the balance. |
+| `GET /leave/requests/mine` | `leave:read` | 200 page | Own requests, newest first. `?status` filters. |
+| `GET /leave/requests/pending` | `leave:approve` | 200 page | PENDING requests of the people `leave:approve` reaches, own excluded, oldest first; each item adds `requester`. |
+| `GET /leave/requests/:requestId` | `leave:read` | 200 request | Own, or someone else's when `leave:approve` reaches the requester (403 out-of-scope otherwise). |
+| `POST /leave/requests/:requestId/cancel` | `leave:read` | 200 decision | Own PENDING request only. `{ note? }`. |
+| `POST /leave/requests/:requestId/approve` | `leave:approve` | 200 decision | `{ note? }`. Advances or finishes the chain; a final approval re-checks overlaps, holidays, and the balance. |
+| `POST /leave/requests/:requestId/reject` | `leave:approve` | 200 decision | `{ note? }`. |
+| `GET /leave/balances/mine` | `leave:read` | 200 page | Own balances, newest year first. |
+| `GET /leave/balances/:userId` | `leave:read` | 200 page | The user's balances, when `leave:read` reaches them (403 out-of-scope otherwise). |
+| `POST /leave/balances/:userId/adjust` | `leave:approve` | 200 balance | `{ leaveTypeId, year, days, note? }`. A manual credit; audited in the same transaction, the note kept out of the log. |
+| `GET /leave/calendar` | `leave:read` | 200 calendar | Approved dates and half-day parts of everyone `leave:read` reaches. `?from` and `?to` (defaults: 31 days either side of today). No types, no reasons. |
+
+**Type.** `{ id, name, code, accrual, accrualDays, allowHalfDay, requiresHrApproval, active, createdAt, updatedAt }`. `name` is 1 to 100 characters and `code` is 1 to 20, each unique in the tenant ignoring case (409 `leave-type-name-taken` or `leave-type-code-taken`). `accrual` is `MONTHLY`, `YEARLY`, or `ON_JOIN`, with `accrualDays` from 0 to 100.
+
+**Request.** `POST /leave/requests` takes `{ leaveTypeId, startDate, endDate?, startDayPart?, endDayPart?, reason? }`: day parts are `FULL`, `FIRST_HALF`, or `SECOND_HALF` (default `FULL`), `endDate` is inclusive and defaults to `startDate`, and `reason` is at most 500 characters, never stored in audit logs. The range starts today or later and stays inside the caller's active periods (400 `leave-range-invalid` or `leave-date-invalid`); a half day needs `allowHalfDay`; the type must be active (409 `leave-type-inactive`). Two open requests of one user cannot cover the same dates (409 `leave-open-overlap`). The days are reserved against the balance as soon as the request is PENDING; what does not fit is 409 `leave-balance-insufficient` with `availableDays` and `requestedDays`.
+
+**The chain.** At the MANAGER stage, anyone whose `leave:approve` reaches the requester decides, never the requester (403 `self-approval-forbidden`). For a type with `requiresHrApproval`, a manager approval only advances the request to the HR stage; only HR Admin or Tenant Admin finishes it, and a non-HR approver at that stage gets 409 `leave-wrong-stage`. A final approval re-checks overlaps (409 `leave-overlap`, with the dates) and holidays (409 `leave-holiday-conflict`), because both can move while a request waits. The first decider wins under the row lock; a concurrent one gets 409 `leave-request-closed`. A final approval adds the days to the balance and writes a recompute request for the covered days in the same transaction; cancel and reject write their recompute without moving anything.
+
+**Request shape.** `{ id, userId, leaveType, startDate, endDate, startDayPart, endDayPart, days, reason, status, stage, decidedById, decidedAt, decisionNote, createdAt, updatedAt }`, with `status` in `PENDING`, `APPROVED`, `REJECTED`, `CANCELLED`, `stage` in `MANAGER` or `HR`, and `leaveType` as `{ code, name, active }` or `null` when the type was removed. A pending-list item is `{ request, requester }`, where the requester is `{ id, name, employeeCode, managerId }`; a decision response is `{ request }`.
+
+**Balance.** `{ userId, leaveTypeId, year, balanceDays, usedDays, availableDays, creditedDays, manualDays, leaveType }`, with `balanceDays = creditedDays + manualDays` (a database CHECK) and `availableDays = balanceDays - usedDays`. An adjustment moves `manualDays` only.
+
+**Calendar.** `{ from, to, users: [{ userId, leaves: [{ id, startDate, endDate, startDayPart, endDayPart }] }] }`.
+
+- The team calendar shows approved leave only, with dates and half-day parts, never the type or the reason (the "Leave calendar privacy" rule, 2026-12-03).
+- A day becomes `LEAVE` in the attendance day statuses only while a full day of approved leave covers it; a half-day end is not a full-leave day.
+- Accrual is computed lazily when a balance is read and swept by the worker every 15 minutes for the current year and the year the user joined: `ON_JOIN` credits once in the join year, `YEARLY` at the year start, `MONTHLY` per elapsed month, idempotent against the stored `creditedDays`.
+- Types, balances, and requests are changed, never deleted: `DELETE` is revoked from the app role on the three tables.
+
 ## Users (`/api/v1/users`)
 
 All routes need a verified session. Every change writes an audit row in the same transaction, with name, email, and phone shown as `[redacted]` and a `changed` list. There is no hard delete. Routes with a fixed path (`directory`, `me`, `import`) are matched before `/:userId`.

@@ -13,7 +13,7 @@ Format: date, decision, reason. Newest first within each section. Agents add ent
 - **Proposal.** Option 1 now. `AGENTS.md` is updated to say so. Option 2 can be picked up later as its own chore step if style drift becomes a review cost.
 
 **2026-12-06: Recurrence and overdue reminders (deliverable 9c).**
-- Recurring tasks are top-level tasks; subtasks cannot carry a recurrence rule. The rule is an RFC 5545 RRULE using only `FREQ` (`DAILY`, `WEEKLY`, `MONTHLY`), optional `INTERVAL` (1–30), `BYDAY` for weekly (no ordinal weekdays), `BYMONTHDAY` for monthly (1–28), and `COUNT` (1–1000) or `UNTIL` (date/UTC timestamp), mutually exclusive. `DTSTART` is derived from `dueAt`, then `startAt`, then creation time. Unsupported clauses and rules with no future instances are rejected; occurrences retain the source task's local wall-clock time in the creator's timezone, falling back to the tenant timezone.
+- Recurring tasks are top-level tasks; subtasks cannot carry a recurrence rule. The rule is an RFC 5545 RRULE using only `FREQ` (`DAILY`, `WEEKLY`, `MONTHLY`), optional `INTERVAL` (1â€“30), `BYDAY` for weekly (no ordinal weekdays), `BYMONTHDAY` for monthly (1â€“28), and `COUNT` (1â€“1000) or `UNTIL` (date/UTC timestamp), mutually exclusive. `DTSTART` is derived from `dueAt`, then `startAt`, then creation time. Unsupported clauses and rules with no future instances are rejected; occurrences retain the source task's local wall-clock time in the creator's timezone, falling back to the tenant timezone.
 - In-flight occurrences inherit the master's title, description, priority, status, and assignee at generation time and can be edited or archived independently. Each generated task stores its master ID and local date; a tenant-matched self-FK and unique `(recurrenceSourceId, recurrenceDate)` make cross-tenant references invalid and retries idempotent. The worker materializes through 30 days ahead. Archiving the master prevents further materialization but does not archive existing occurrences.
 - Every 15-minute overdue sweep uses server time and the assignee's timezone (creator if unassigned, otherwise tenant timezone) to decide local day. A reminder is due when `dueAt < now` and status is not DONE. At most one email reminder per task and local day is queued, to the active assignee (or creator if unassigned); the database notification dedupe key enforces this across concurrent workers and retries. No reminder is sent for archived tasks or completed tasks.
 - Reminder emails use the existing SMTP transport and English/Hindi template; one in-app notification row accompanies each reminder. The worker records the notification and dedupe key before queueing email; email jobs contain only notification id and tenant id.
@@ -21,6 +21,17 @@ Format: date, decision, reason. Newest first within each section. Agents add ent
 - Reason: Section 8.4 specifies RRULE recurrence, a 15-minute reminder cadence, and at most one reminder per task per day, but omits rule limits, timezone, instance-editing semantics, delivery channels, and retry behavior. These defaults bound work and make generation and delivery retry-safe.
 
 ## Accepted
+
+**2026-12-07: Leave - types, balances, requests, and the manager-to-HR approval chain (deliverable 10, backend).**
+The leave module, in the backend repo, `src/leave/`. Migration `20261207120000_leave` adds CHECK constraints on the request and balance tables created in the init migration, splits the balance credit into `creditedDays` + `manualDays`, and revokes `DELETE` on the three leave tables; it adds no new tables. Spec Section 8.5 is thin (types, accrual, approval chain, overlap, day status, team calendar), so the choices below record what was decided. The permission keys `leave:read` and `leave:approve` were already in spec Section 7.2. Tests: the 18-test leave integration file, a new leave migration-constraint test, and the permission matrix (both `leave` keys); lint, typecheck, unit, build, and OpenAPI export pass locally.
+- **Permissions.** `leave:read` (Tenant Admin, HR Admin, Manager, and Employee; the Employee grant is `SELF`, so a user reads only their own data) and `leave:approve` (Tenant Admin, HR Admin, Manager; not Site Admin). Type management uses `settings:write` at tenant scope, the same as task statuses. `npm run roles:sync` backfills both keys.
+- **Requests and balances.** The requester creates and cancels under `leave:read` on their own data. The range starts today or later, sits inside an active period, and is not backwards; a half day is refused on a type without `allowHalfDay`. Two open requests of one user cannot cover the same dates (the requester advisory lock and `hasOpenOverlap`). Days are reserved against the balance as soon as a request is PENDING, and a request that does not fit the credit left after the open requests is 409 `leave-balance-insufficient`.
+- **The chain.** The manager stage is decided by anyone whose `leave:approve` reaches the requester, never the requester (403 `self-approval-forbidden`, backed by `leave_requests_not_self_reviewed_check`). For a type with `requiresHrApproval`, the manager approval only advances the request to the HR stage; only HR Admin or Tenant Admin (by system role) finishes it, and a non-HR approver at that stage gets 409 `leave-wrong-stage`. A final approval re-checks overlaps (409 `leave-overlap`) and holidays (409 `leave-holiday-conflict`), because both can move while a request waits. The row lock plus a conditional update make the first decider win; a concurrent one gets 409 `leave-request-closed`.
+- **Balances.** One row per user, type, and year. The credit is split into `creditedDays` (accrual) and `manualDays` (manual), and `balanceDays` is their sum (a CHECK), which keeps the accrual sweep idempotent. A manual adjustment moves `manualDays` only, under a per-user-type-year advisory lock, and is audited in the same transaction with the note kept out of the log (length only).
+- **Accrual.** The credit is computed lazily when a balance is read or a request is made for a year, and swept by the worker on the `leave-accrual` queue every 15 minutes for the current year and the year the user joined. `ON_JOIN` credits once in the join year, `YEARLY` at the year start, and `MONTHLY` per elapsed month from the join date.
+- **Days.** A final approval adds the days to `usedDays` and writes a recompute request for the covered dates in the same transaction (`leave.approved`); rejection and cancel write `leave.rejected` / `leave.cancelled` and move nothing. A day becomes `LEAVE` only while a full day of approved leave covers it; a half-day end is not a full-leave day (extending the 8c "Leave" rule).
+- **Calendar.** The team calendar lists approved dates and half-day parts for everyone `leave:read` reaches, in a 31-day window either side of today, with no type and no reason (the "Leave calendar privacy" rule, 2026-12-03).
+- **No self-approval, no delete.** Nobody approves or rejects their own request even with tenant scope. Types, balances, and requests are changed, never deleted: `DELETE` is revoked from `app_user` on all three.
 
 **2026-12-07: Offline punch sync endpoint (backend step of the offline queue).**
 The PWA queues punches it could not send; this endpoint replays them. `POST /api/v1/attendance/punches/sync` (permission `attendance:write`, the session user only) takes `{ items }`, runs the items oldest first through the ordinary punch pipeline, and returns `{ results }` in input order, one per item (a punch, a replay, or the Problem Details of a refusal). A refused item never blocks the rest. Choices where the spec is silent:
@@ -363,27 +374,27 @@ Code is in the backend repo, `src/rbac/`. `PROJECT_SPEC.md` Section 7.3 gained t
 
   | Permission | Tenant Admin | HR Admin | Site Admin | Manager | Employee |
   |---|:-:|:-:|:-:|:-:|:-:|
-  | `users:read` | ✓ | ✓ | ✓ | ✓ | |
-  | `users:write` | ✓ | ✓ | ✓ | | |
-  | `attendance:read` | ✓ | ✓ | ✓ | ✓ | ✓ |
-  | `attendance:write` | ✓ | ✓ | ✓ | | ✓ |
-  | `attendance:approve` | ✓ | ✓ | ✓ | ✓ | |
-  | `attendance:export` | ✓ | ✓ | | | |
-  | `attendance:configure` | ✓ | ✓ | | | |
-  | `geofences:write` | ✓ | | ✓ | | |
-  | `tasks:read` | ✓ | ✓ | ✓ | ✓ | ✓ |
-  | `tasks:write` | ✓ | | ✓ | ✓ | ✓ |
-  | `tasks:assign` | ✓ | | ✓ | ✓ | |
-  | `leave:read` | ✓ | ✓ | | ✓ | ✓ |
-  | `leave:approve` | ✓ | ✓ | | ✓ | |
-  | `reports:read` | ✓ | ✓ | ✓ | ✓ | |
-  | `reports:export` | ✓ | ✓ | | | |
-  | `roles:manage` | ✓ | | | | |
-  | `audit:read` | ✓ | | | | |
-  | `settings:write` | ✓ | | | | |
-  | `billing:manage` | ✓ | | | | |
-  | `org:read` | ✓ | ✓ | ✓ | ✓ | |
-  | `org:write` | ✓ | ✓ | | | |
+  | `users:read` | âœ“ | âœ“ | âœ“ | âœ“ | |
+  | `users:write` | âœ“ | âœ“ | âœ“ | | |
+  | `attendance:read` | âœ“ | âœ“ | âœ“ | âœ“ | âœ“ |
+  | `attendance:write` | âœ“ | âœ“ | âœ“ | | âœ“ |
+  | `attendance:approve` | âœ“ | âœ“ | âœ“ | âœ“ | |
+  | `attendance:export` | âœ“ | âœ“ | | | |
+  | `attendance:configure` | âœ“ | âœ“ | | | |
+  | `geofences:write` | âœ“ | | âœ“ | | |
+  | `tasks:read` | âœ“ | âœ“ | âœ“ | âœ“ | âœ“ |
+  | `tasks:write` | âœ“ | | âœ“ | âœ“ | âœ“ |
+  | `tasks:assign` | âœ“ | | âœ“ | âœ“ | |
+  | `leave:read` | âœ“ | âœ“ | | âœ“ | âœ“ |
+  | `leave:approve` | âœ“ | âœ“ | | âœ“ | |
+  | `reports:read` | âœ“ | âœ“ | âœ“ | âœ“ | |
+  | `reports:export` | âœ“ | âœ“ | | | |
+  | `roles:manage` | âœ“ | | | | |
+  | `audit:read` | âœ“ | | | | |
+  | `settings:write` | âœ“ | | | | |
+  | `billing:manage` | âœ“ | | | | |
+  | `org:read` | âœ“ | âœ“ | âœ“ | âœ“ | |
+  | `org:write` | âœ“ | âœ“ | | | |
 
   The `org:*` rows were added in deliverable 6 (see "Org structure choices"). The `attendance:configure` row was added in deliverable 8 (see "Attendance configuration permission"). Only Tenant Admin holds `roles:manage`, `settings:write`, `billing:manage`, and `audit:read`. The scope of the assignment decides whose data each key reaches. `npm run roles:sync` applies a change to these definitions to existing tenants.
 - **Last Tenant Admin.** Removing a tenant-scope assignment of the system Tenant Admin role from an `ACTIVE` user is refused (409 `last-tenant-admin`) when no other active user holds it. An invited admin and a site-scoped Tenant Admin role do not count. The tenant row is locked (`SELECT ... FOR UPDATE`) first, so two concurrent removals cannot both pass. Deactivating a user (deliverable 7) must call the same check under the same lock.
