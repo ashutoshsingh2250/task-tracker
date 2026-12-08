@@ -4,6 +4,14 @@ Format: date, decision, reason. Newest first within each section. Agents add ent
 
 ## Proposed (awaiting owner approval)
 
+**2026-12-08: Notification delivery scope (deliverable 12, backend).**
+- **Channels and preferences.** Each regular event creates one in-app notification and queues email and push only when that channel is enabled in the recipient's `notificationPrefs`; missing preference means enabled. Security/compliance notices continue to bypass preferences. In-app notifications remain available regardless of email/push opt-outs.
+- **Delivery and retries.** Persist notifications in the originating transaction where a hook point exists; enqueue external deliveries only after commit. BullMQ retries external delivery with exponential backoff; record terminal failure on the notification row using a safe error class only. No notification job contains message body, email address, or push credentials—only tenant and notification IDs.
+- **API/access.** Self-service inbox, read state, preferences, and push-subscription lifecycle are authenticated-user-only and always scoped to the session user. Admin delivery failures are visible through a tenant-scoped route requiring `settings:write`.
+- **Event scope.** Implement explicit task, flagged-punch, and regularization hook points already recorded in this log and spec. Do not infer additional leave/timesheet events.
+- **Web Push setup.** VAPID config is optional as a complete group; when absent, push delivery is unavailable while in-app/email continue. Store the private key in a `*_FILE` secret, never in an environment value. Remove endpoints returning 404/410 from subscriptions.
+- **Reason.** Section 8.7 requires channels, preferences, locale templates, retries, and admin-visible failures but leaves API shape and most event/channel defaults unstated. These choices reuse existing Notification/PushSubscription tables and prevent notification failures from blocking business actions.
+
 **2026-12-06: Code formatting: by hand, no formatter (proposed).**
 - **Today.** No repository has a formatter. Prettier is not a dependency in the frontend or backend, neither has a Prettier config or `.editorconfig`, `npm run lint` is `eslint .` with no formatting rules, and no CI workflow checks formatting. The code is formatted by hand: single quotes, semicolons, two-space indentation, trailing commas in multi-line lists, and long lines (up to about 200 characters) rather than wrapped ones.
 - **What went wrong.** During 8e an agent ran Prettier (with its defaults) on whole files. That rewrote unrelated lines to double quotes and 80 columns, and the hunks had to be restored by hand.

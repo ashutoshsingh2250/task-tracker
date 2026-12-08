@@ -294,7 +294,7 @@ Core tasks, statuses, Kanban ordering, watchers, activity, comments, attachments
 | `GET /tasks/:taskId/attachments` | `tasks:read` | 200 `[attachment]` | Live attachment metadata; `uploadUrl` is null. |
 | `DELETE /tasks/attachments/:attachmentId` | `tasks:read` | 204 | Soft-deletes the attachment metadata. |
 
-A comment response is `{ id, taskId, authorId, body, mentionedUserIds, deletedAt, createdAt, updatedAt }`. Comments are plain text and must never be rendered as HTML. A mention is written as `@[user-uuid]`; only active users in the task's tenant are included in `mentionedUserIds`. The author can create at most 10 comments per task per rolling minute (429 `comment-rate-limit`). Mention notifications are deferred to deliverable 12. Attachment objects are uploaded directly to the signed URL using the exact declared `Content-Type` and `Content-Length`; the signed URL is temporary and must not be persisted or shared.
+A comment response is `{ id, taskId, authorId, body, mentionedUserIds, deletedAt, createdAt, updatedAt }`. Comments are plain text and must never be rendered as HTML. A mention is written as `@[user-uuid]`; only active users in the task's tenant are included in `mentionedUserIds`. The author can create at most 10 comments per task per rolling minute (429 `comment-rate-limit`). Mention notifications are delivered through the authenticated inbox and enabled external channels. Attachment objects are uploaded directly to the signed URL using the exact declared `Content-Type` and `Content-Length`; the signed URL is temporary and must not be persisted or shared.
 
 **Task.** `{ id, title, description, status: { id, name, category }, priority, assigneeId, creatorId, parentId, startAt, dueAt, completedAt, overdue, recurrenceRule, recurrenceTimeZone, recurrenceSourceId, recurrenceDate, version, archivedAt, createdAt, updatedAt, subtaskCount, openSubtaskCount, watching }`. Write responses add `warnings`. List and board items leave out `description`, `subtaskCount`, `openSubtaskCount`, and `watching`.
 
@@ -304,7 +304,7 @@ A comment response is `{ id, taskId, authorId, body, mentionedUserIds, deletedAt
 
 The worker materializes occurrences through the next 30 days every 15 minutes. Instances inherit the series fields as they stand at generation time, can be edited or archived independently, and are unique per series and local date. Archiving the master stops future generation but leaves existing instances unchanged.
 
-Every 15 minutes, the worker queues one overdue reminder per live task and local day when `dueAt < now` and status is not `DONE`, to its active assignee (or creator when unassigned). It creates one in-app notification and one email notification; notification keys deduplicate concurrent runs and retries. Archived and completed tasks receive none. Email uses the recipient's locale (English or Hindi, with English fallback). Delivery failures update the notification to `FAILED` and are retried by BullMQ; the database row remains the durable retry source.
+Every 15 minutes, the worker queues one overdue reminder per live task and local day when `dueAt < now` and status is not `DONE`, to its active assignee (or creator when unassigned). It creates one in-app notification and one email notification; notification keys deduplicate concurrent runs and retries. Archived and completed tasks receive none. Email uses the recipient's locale (English or Hindi, with English fallback). Delivery failures update the notification to `FAILED` and are retried by BullMQ; the database row remains the durable retry source. See [Notifications](#notifications-apiv1notifications) for inbox and channel behavior.
 
 - `recurrenceRule` and `recurrenceTimeZone` are `null` for ordinary tasks and generated instances; `recurrenceSourceId` and `recurrenceDate` are set on a generated instance only. The instance date is local to the series timezone. `lastReminderLocalDate` is internal and is not returned.
 - `priority` is `LOW`, `MEDIUM` (default), `HIGH`, or `URGENT`. `statusId` defaults to the first live `TODO` status.
@@ -326,6 +326,23 @@ Every 15 minutes, the worker queues one overdue reminder per live task and local
 **Daily limit.** At most 100 task creations per user per local day (the user's timezone, else their site's, else the tenant's), counted in the database; archived tasks count. Over it: 429 `task-daily-limit` with `limit` and `Retry-After` (seconds until local midnight).
 
 **Audit.** Each change writes an audit entry in the same transaction: `task.created`, `task.updated`, `task.moved` (with `afterTaskId`), `task.archived` (with `subtasksArchived`, or `archivedWithTaskId` on each subtask), `task.restored` (with `subtasksRestored` or `restoredWithTaskId`), `task.watcher_added`, `task.watcher_removed`, `task_status.created`, `task_status.updated`, `task_status.deactivated`, and `task_status.seeded` (SYSTEM, when a tenant gets its default statuses). Snapshots hold ids, enums, dates, and the version, plus `changedFields`; never the title or description.
+
+## Notifications (`/api/v1/notifications`)
+
+The authenticated user's in-app inbox, delivery preferences, and Web Push subscriptions (deliverable 12, backend; implementation in progress). Every route is session-authenticated; self-service routes are scoped to the caller, and delivery failures require `settings:write` at tenant scope. Notification delivery jobs contain only tenant and notification ids; templates are rendered by the worker in the recipient's locale. See the operational setup and retry guidance in `docs/RUNBOOK.md`, “Notifications and Web Push.”
+
+| Method and path | Permission | Success | Notes |
+|---|---|---|---|
+| `GET /notifications` | Authenticated | 200 `{ items, nextCursor }` | In-app notifications, newest first; optional `cursor` from the previous page. |
+| `PATCH /notifications/:id/read` | Authenticated | 204 | Marks the caller's in-app notification read; 404 when it is not theirs. |
+| `GET /notifications/preferences` | Authenticated | 200 preferences | Returns the caller's email/push preferences; an unset channel defaults to enabled. |
+| `PATCH /notifications/preferences` | Authenticated | 200 preferences | `{ email?, push? }`; at least one boolean is required. |
+| `GET /notifications/push/config` | Authenticated | 200 `{ enabled, publicKey }` | Exposes only the VAPID public key. |
+| `PUT /notifications/push-subscriptions` | Authenticated | 204 | `{ endpoint, keys: { p256dh, auth }, userAgent? }`; endpoint must be HTTPS and cannot be registered to another account. |
+| `DELETE /notifications/push-subscriptions` | Authenticated | 204 | `{ endpoint }`; removes only the caller's subscription. |
+| `GET /notifications/admin/failures` | `settings:write` | 200 `{ items }` | Latest 50 failed email/push deliveries with safe error class and per-row attempts. |
+
+In-app notifications are always retained regardless of channel preferences. Security/compliance notifications ignore email/push opt-outs. Email and Web Push use English or Hindi templates, with recipient locale and English fallback. External delivery retries five times with exponential backoff; final delivery errors persist as safe error classes, and a periodic recovery sweep requeues durable pending/failed rows. A Web Push endpoint returning 404/410 is removed. VAPID configuration is optional; when not configured, email and in-app delivery remain available and push subscription registration is refused.
 
 ## Leave (`/api/v1/leave`)
 
