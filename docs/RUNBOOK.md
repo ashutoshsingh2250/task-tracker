@@ -2,6 +2,21 @@
 
 Deploy, migrations, backup, restore, and incident steps come with deliverable 18 (`PROJECT_SPEC.md` Sections 13 and 14). This file currently covers secrets, account operations (deliverable 4), tenants and roles (deliverable 5), and timesheets (deliverable 11).
 
+## Local Setup & Verification Commands
+
+### Initial hook setup (once per clone — Docker required for Gitleaks)
+- Root repo: `git config core.hooksPath .githooks`
+- App repos (`frontend` / `backend`): `npm run hooks:install`
+
+### Backend (`task-tracker-backend/`)
+- Install & dev: `npm install` | `npm run start:dev` (API) | `npm run worker:dev` (BullMQ)
+- Quality gates: `npm run lint` | `npm run typecheck` | `npm run test` | `npm run test:e2e` | `npm run build`
+- Database & API: `npx prisma migrate dev` | `npx prisma migrate deploy` | `npx prisma db seed` | `npm run openapi:export`
+
+### Frontend (`task-tracker-frontend/`)
+- Quality gates: `npm run lint` | `npm run typecheck` | `npm run test` | `npm run build`
+- API sync (deferred until deliverable 15 backend completion): `npm run api:pull`
+
 ## Creating a tenant
 
 Backend repo, after `npm run build`. Uses `MIGRATION_DATABASE_URL` (the owner role):
