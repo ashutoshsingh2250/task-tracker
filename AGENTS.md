@@ -15,6 +15,13 @@ Before any work, read in this order:
 3. `docs/PHASES.md` (current status)
 4. `docs/DECISIONS.md` (decisions already made)
 
+## Owner workflow decisions (2026-12-08)
+
+These explicit owner decisions take precedence over the general branch workflow below until the owner changes them:
+
+- **Main-only development.** Make coding and documentation changes directly on `main` in the affected repository. Push completed changes to `origin/main`; consider work shipped only after the main-branch CI is green. Do not create feature branches or PRs for new work under this instruction.
+- **Frontend deferral.** Do not start frontend screens or PWA work for any Phase 1 deliverable until deliverable 15 (Admin console) backend completion. Keep those frontend parts open and handle them together afterward. Do not refresh the frontend OpenAPI pin until that deferred frontend batch.
+
 ## Golden Rules
 
 1. **One phase, one step at a time.** Work only on the step you were asked to do. Phases are in `PROJECT_SPEC.md` Section 14. Do not start the next phase or step without an explicit instruction.
