@@ -1,6 +1,6 @@
 # Runbook
 
-Deploy, migrations, backup, restore, and incident steps come with deliverable 18 (`PROJECT_SPEC.md` Sections 13 and 14). This file currently covers secrets, account operations (deliverable 4), and tenants and roles (deliverable 5).
+Deploy, migrations, backup, restore, and incident steps come with deliverable 18 (`PROJECT_SPEC.md` Sections 13 and 14). This file currently covers secrets, account operations (deliverable 4), tenants and roles (deliverable 5), and timesheets (deliverable 11).
 
 ## Creating a tenant
 
@@ -14,7 +14,7 @@ This creates the tenant, its five system roles, and the first user as an invited
 
 ## System roles and Tenant Admins
 
-- **Backfill or repair:** `npm run roles:sync` (owner role) creates any missing system role in every tenant and resets drifted permissions to the code's definition. It also gives every active or invited user without it the Employee role at self scope. Each change is audited as `SYSTEM`. It is safe to run repeatedly. Run it once after deploying deliverable 5 to a database with existing tenants, and again after deploying deliverable 8 so HR Admins get `attendance:configure`.
+- **Backfill or repair:** `npm run roles:sync` (owner role) creates any missing system role in every tenant and resets drifted permissions to the code's definition. It also gives every active or invited user without it the Employee role at self scope. Each change is audited as `SYSTEM`. It is safe to run repeatedly. Run it once after deploying deliverable 5 to a database with existing tenants, again after deliverable 8 so HR Admins get `attendance:configure`, and after deliverable 11 so existing tenants receive `timesheets:read` and `timesheets:approve`.
 - **No Tenant Admin:** the command warns about each tenant without one. Run `npm run roles:sync -- --tenant <slug> --admin-email <email>` to make an existing user the Tenant Admin.
 - **Lost the last admin:** the API refuses to remove the last active Tenant Admin. If the account is unusable (left the company, lost MFA), use the command above for another user. Confirm the request through a channel other than the account.
 
@@ -90,6 +90,13 @@ Each punch queues a recompute of its day (`attendance-recompute` queue), and the
 - **Absences:** the sweep stores `ABSENT`, `LEAVE`, `HOLIDAY`, or `WEEKOFF` for each closed date without punches, for users with a shift assignment, over the last 31 days. A day closes at the later of local midnight and the shift end plus `dayCloseBufferMinutes` (default 3 hours), so a night shift's absence appears the next morning. Users without a shift assignment get no absences.
 - **Finalized days** (`attendance_days.finalizedAt`) are older than the site's `regularizationWindowDays` and never change again, even when a holiday or assignment for that date changes. Fixing one needs the regularization flow (a later step); do not update the row by hand.
 - **If stored days stay stale,** check that the worker is running and its logs for `Recompute sweep failed (<step>)`, `Absence detection failed for user <id>`, and `Finalization failed for user <id> on <date>`.
+
+## Timesheets
+
+- **Existing tenants:** after deploying deliverable 11, run `npm run roles:sync` once with the owner role so existing system roles receive `timesheets:read` and `timesheets:approve`. It is idempotent and safe to rerun. Newly created tenants receive the current system-role definitions automatically.
+- **Access:** Tenant Admin, HR Admin, and Manager roles include `timesheets:read` and `timesheets:approve`; Employee has `timesheets:read` for their own entries. Site Admin has neither key by default. A `permission-denied` response means the actor lacks the key; `out-of-scope` means the actor has it but does not reach that user. Nobody may approve or reject their own week.
+- **Tolerance:** the tenant setting `timesheets.workLogToleranceMinutes` defaults to 30 minutes and accepts 0 to 480. A Tenant Admin (or other tenant-scope `settings:write` holder) changes it with `PATCH /api/v1/timesheets/settings`. The week view warns when logged minutes exceed attended worked minutes plus this tolerance; it never blocks submission.
+- **No worker or migration:** timesheets have no background queue, and deliverable 11 adds no database migration. Entries, submission, decisions, and utilization are handled by the API against the existing RLS-protected `time_entries` table. A Redis or worker restart is not a timesheet recovery step.
 
 ## Rate limits and lockout behavior
 
