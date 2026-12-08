@@ -366,6 +366,37 @@ Leave types, balances, requests, and the manager-to-HR approval chain (deliverab
 - Accrual is computed lazily when a balance is read and swept by the worker every 15 minutes for the current year and the year the user joined: `ON_JOIN` credits once in the join year, `YEARLY` at the year start, `MONTHLY` per elapsed month, idempotent against the stored `creditedDays`.
 - Types, balances, and requests are changed, never deleted: `DELETE` is revoked from the app role on the three tables.
 
+## Timesheets (`/api/v1/time-entries`, `/api/v1/timesheets`)
+
+Daily time entries, the ISO week, and the approval chain (deliverable 11, backend). Design and choices are in `docs/DECISIONS.md`, "Timesheets - daily entries, the ISO week, and the approval chain (deliverable 11, backend)". Every route needs a verified session. `timesheets:read` reaches the caller's own entries and, for managers and above, the people in their scope; `timesheets:approve` reaches the requester of a submitted week. A week is the ISO week, Monday through Sunday, named by its Monday (`YYYY-MM-DD`).
+
+| Method and path | Permission | Success | Notes |
+|---|---|---|---|
+| `POST /time-entries` | `timesheets:read` (self) | 201 entry | The caller's new DRAFT entry. `{ workDate, taskId?, minutes, note? }`. 400 `timesheet-date-invalid` for a day after today, 400 `timesheet-task-invalid` for an unknown or archived task, 409 `timesheet-day-entry-exists` for a second entry for the day. |
+| `PATCH /time-entries/:entryId` | `timesheets:read` (self) | 200 entry | The owner's still-open entry (draft or rejected). `{ minutes?, taskId?, note? }`. 403 `timesheet-not-own` for someone else's; 409 `timesheet-entry-locked` when it is submitted or approved. |
+| `DELETE /time-entries/:entryId` | `timesheets:read` (self) | 204 | Removes the owner's still-open entry. 403 `timesheet-not-own`; 409 `timesheet-entry-locked` when it is submitted or approved. |
+| `GET /timesheets/week` | `timesheets:read` | 200 week | The caller's week, with the per-day overrun warning against the tenant tolerance. `?week` (the Monday) defaults to the current week. |
+| `POST /timesheets/submit` | `timesheets:read` (self) | 200 decision | The owner submits their week: every DRAFT and REJECTED entry moves to SUBMITTED. `{ week? }`. 404 `timesheet-week-empty` when there is nothing to submit. |
+| `GET /timesheets/pending` | `timesheets:approve` | 200 page | SUBMITTED entries of the people `timesheets:approve` reaches, own excluded, oldest first. Each item is `{ entry, requester }`. |
+| `GET /timesheets/utilization` | `timesheets:read` | 200 utilization | Approved minutes per user and task, for everyone `timesheets:read` reaches, in `?from` to `?to` (defaults: start of the current month to today). 400 when `from` is after `to`. |
+| `POST /timesheets/:userId/approve` | `timesheets:approve` covering the user | 200 decision | The user's SUBMITTED week moves to APPROVED. `{ week? }`. 403 `timesheet-self-approval-forbidden` for own week, 403 `out-of-scope` for a user out of reach, 409 `timesheet-entry-not-submitted` when already decided or not submitted. |
+| `POST /timesheets/:userId/reject` | `timesheets:approve` covering the user | 200 decision | The user's SUBMITTED week is sent back to REJECTED. Same body and errors as approve. |
+| `GET /timesheets/settings` | `timesheets:read` | 200 settings | The tenant's effective `{ workLogToleranceMinutes }`. |
+| `PATCH /timesheets/settings` | `settings:write` (tenant) | 200 settings | Sets `{ workLogToleranceMinutes }` (0 to 480). 400 when the field is absent; 403 `out-of-scope` without tenant scope. |
+
+**Entry.** `{ id, workDate, taskId, task, minutes, note, status, submittedAt, approvedById, approvedAt, createdAt, updatedAt }`, with `status` in `DRAFT`, `SUBMITTED`, `APPROVED`, `REJECTED`, and `task` as `{ id, title }` or `null`. `minutes` is a whole number from 1 to 1440; `note` is at most 500 characters, shown to the owner and approvers, never stored in the audit log.
+
+**Week.** `{ week, entries, days, totalMinutes, overruns }`. `days` is one row per day of the week that has a logged entry or a worked time: `{ date, loggedMinutes, workedMinutes, toleranceMinutes, exceeds }`. `overruns` lists the days whose `exceeds` is true. `exceeds` is true when the logged minutes exceed the attended worked minutes by more than the tenant tolerance; a day with no attended work never warns. It is a warning, never a block.
+
+**Decision.** `{ week, status, entryCount, minutesTotal }`, with `status` `SUBMITTED` from submit, `APPROVED`, or `REJECTED` from a decision.
+
+**Utilization.** `{ from, to, users }`. Each user is `{ userId, name, totalMinutes, byTask }`, where `byTask` is `[{ taskId, task, minutes }]` (largest first) and `task` is `{ id, title }` or `null`. Only APPROVED minutes count.
+
+- The owner's entry and week are written under `timesheets:read` on the caller's own data; a decision needs `timesheets:approve` reaching the requester. A row lock plus a conditional update make the first decider win; a concurrent one gets 409 `timesheet-entry-not-submitted`.
+- Nobody decides their own week (403 `timesheet-self-approval-forbidden`, the 2026-12-03 "No self-approval" rule); a submitted week that the owner edited and resubmitted goes through the same path.
+- The tolerance is a tenant setting, default 30 and 0 to 480, read back effective from `settings.timesheets.workLogToleranceMinutes` and written under `settings:write` at tenant scope; an unknown, out-of-range, or missing value falls back to the default.
+- Every state change writes an audit entry in the same transaction, with ids, enums, numbers, and dates only: `time_entry.created`, `time_entry.updated`, `time_entry.deleted`, `timesheet_week.submitted`, `timesheet_week.approved`, `timesheet_week.rejected`, and `timesheet_settings.updated`, never the note.
+
 ## Users (`/api/v1/users`)
 
 All routes need a verified session. Every change writes an audit row in the same transaction, with name, email, and phone shown as `[redacted]` and a `changed` list. There is no hard delete. Routes with a fixed path (`directory`, `me`, `import`) are matched before `/:userId`.
