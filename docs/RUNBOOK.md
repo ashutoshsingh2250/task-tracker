@@ -37,6 +37,10 @@ This creates the tenant, its five system roles, and the first user as an invited
 
 The backend reads secrets from files named by `*_FILE` variables, never from the variables themselves. Keep secret files out of version control and do not paste values into chat, tickets, or logs. Web Push's `WEB_PUSH_VAPID_PRIVATE_KEY_FILE` follows this rule.
 
+## Timesheets
+
+`timesheets.workLogToleranceMinutes` is a tenant setting, defaults to 30, and accepts 0–480 minutes. A day's logged time exceeding worked time by more than this amount is a warning only; it never blocks submission. Utilization includes approved entries only. See `docs/API.md`, “Timesheets.”
+
 ## Notifications and Web Push
 
 Email and Web Push notifications are delivered by the backend worker. Start both the API and worker; notification rows are persisted first and the worker retries external delivery with exponential backoff (five attempts). A periodic recovery sweep requeues pending or failed rows if Redis was unavailable during dispatch. The tenant admin can inspect recent failures at `GET /api/v1/notifications/admin/failures` with `settings:write`; the report includes only a safe error class and attempt count. Check worker logs and the SMTP provider/Mailpit before changing user preferences or retrying an event.

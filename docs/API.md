@@ -329,7 +329,7 @@ Every 15 minutes, the worker queues one overdue reminder per live task and local
 
 ## Notifications (`/api/v1/notifications`)
 
-The authenticated user's in-app inbox, delivery preferences, and Web Push subscriptions (deliverable 12, backend; implementation in progress). Every route is session-authenticated; self-service routes are scoped to the caller, and delivery failures require `settings:write` at tenant scope. Notification delivery jobs contain only tenant and notification ids; templates are rendered by the worker in the recipient's locale. See the operational setup and retry guidance in `docs/RUNBOOK.md`, “Notifications and Web Push.”
+The authenticated user's in-app inbox, delivery preferences, and Web Push subscriptions (deliverable 12, backend; complete). Every route is session-authenticated; self-service routes are scoped to the caller, and delivery failures require `settings:write` at tenant scope. Notification delivery jobs contain only tenant and notification ids; templates are rendered by the worker in the recipient's locale. See the operational setup and retry guidance in `docs/RUNBOOK.md`, “Notifications and Web Push.”
 
 | Method and path | Permission | Success | Notes |
 |---|---|---|---|
