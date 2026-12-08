@@ -8,12 +8,7 @@ This is **Task Tracker**, an enterprise attendance and task management platform.
 
 Each repository has its own `.gitignore`, `.gitattributes`, `.githooks/pre-commit` (gitleaks pre-commit), and `.github/workflows/ci.yml`. The app repositories have a short `AGENTS.md` that points back here. These rules apply to all three.
 
-Before any work, read in this order:
-
-1. `PROJECT_SPEC.md` (scope, stack, data model, rules, phases)
-2. `docs/DESIGN.md` (visual direction; required before any UI work)
-3. `docs/PHASES.md` (current status)
-4. `docs/DECISIONS.md` (decisions already made)
+Before any work, read only the instructions and documentation relevant to the requested deliverable: follow `AGENTS.md`, inspect the active deliverable row in `docs/PHASES.md`, and read only the relevant `PROJECT_SPEC.md` and `docs/DECISIONS.md` sections. Read `docs/DESIGN.md` only for active frontend/UI work; frontend work is currently deferred by the owner decision below.
 
 ## Owner workflow decisions (2026-12-08)
 
@@ -21,6 +16,12 @@ These explicit owner decisions take precedence over the general branch workflow 
 
 - **Main-only development.** Make coding and documentation changes directly on `main` in the affected repository. Push completed changes to `origin/main`; consider work shipped only after the main-branch CI is green. Do not create feature branches or PRs for new work under this instruction.
 - **Frontend deferral.** Do not start frontend screens or PWA work for any Phase 1 deliverable until deliverable 15 (Admin console) backend completion. Keep those frontend parts open and handle them together afterward. Do not refresh the frontend OpenAPI pin until that deferred frontend batch.
+
+## Agent efficiency and guardrails
+
+- **Token and context budget.** Omit filler and prompt restatements. Read only the relevant sections of `PROJECT_SPEC.md` and `docs/PHASES.md` for the active deliverable; skip `docs/DESIGN.md` while frontend work is deferred. Never read `node_modules/`, build artifacts, lockfiles, or entire directories.
+- **Anti-hallucination.** Verify paths, schemas, and library APIs with targeted reads/searches; never guess. If required behavior is missing or ambiguous, state `UNKNOWN` and ask before writing code.
+- **Anti-loop circuit breaker.** Never rerun an identical failing command, migration, or edit. Allow at most two distinct fix attempts per failure; if still blocked, stop, state the root cause in one sentence, and offer two alternatives.
 
 ## Phase 1 delivery tracking
 
@@ -31,7 +32,8 @@ These explicit owner decisions take precedence over the general branch workflow 
 ## Golden Rules
 
 1. **One phase, one step at a time.** Work only on the step you were asked to do. Phases are in `PROJECT_SPEC.md` Section 14. Do not start the next phase or step without an explicit instruction.
-2. **Keep the two apps separate.** The frontend repo and the backend repo each have their own `package.json`, tests, Dockerfile, and CI. The frontend talks to the backend only through the HTTP API. Do not import backend source into the frontend or the reverse. The frontend's API client is generated from a pinned copy of the backend's OpenAPI document (frontend repo, `openapi/`), which is updated only with `npm run api:pull`. A change that spans repositories is one pull request per repository, merged backend first.
+- **Keep the two apps separate.** The frontend repo and the backend repo each have their own `package.json`, tests, Dockerfile, and CI. The frontend talks to the backend only through the HTTP API. Do not import backend source into the frontend or the reverse. The frontend's API client is generated from a pinned copy of the backend's OpenAPI document (frontend repo, `openapi/`), which is updated only with `npm run api:pull`. For cross-repository work, make changes on each repository's `main` in dependency order (backend first); push each repository's completed change and wait for its main CI to pass before considering it shipped.
+
 3. **Spec wins.** If a request conflicts with the spec, stop and ask. If the spec is silent, choose the smallest reasonable option and log it in `docs/DECISIONS.md` with the date and reason.
 4. **Server is authoritative.** Time, permissions, geofence evaluation, and attendance status are decided on the backend. Never trust client-supplied validity, roles, or tenant IDs.
 5. **Tenant isolation is non-negotiable.** Every tenant-scoped Prisma model has `tenantId` and an RLS policy in a migration. Tenant data is only accessed through `PrismaService.withTenant`. Every new module needs a cross-tenant test.
@@ -123,7 +125,7 @@ docker compose -f infra/docker-compose.yml --env-file infra/.env up -d --wait   
 ## Commits and Branches
 
 - Conventional Commits: `feat:`, `fix:`, `chore:`, `docs:`, `test:`, `refactor:`. Each repository holds one app, so a scope is optional, for example `feat(attendance): ...`.
-- Branch names: `phase1/attendance-punch`, `phase1/tenant-rls`, and similar. Use the same branch name in each repository a change touches.
+- **Main-only development:** work directly on `main` and push completed changes to `origin/main`; coding changes must not be done on feature branches or through PRs.
 - `main` is always deployable in every repository. Each app's CI pushes an image to GitHub Container Registry tagged with the Git SHA on every `main` commit.
 - Do not add the app repositories as submodules of the root repository.
 
