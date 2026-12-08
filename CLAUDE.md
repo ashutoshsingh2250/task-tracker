@@ -22,6 +22,12 @@ These explicit owner decisions take precedence over the general branch workflow 
 - **Main-only development.** Make coding and documentation changes directly on `main` in the affected repository. Push completed changes to `origin/main`; consider work shipped only after the main-branch CI is green. Do not create feature branches or PRs for new work under this instruction.
 - **Frontend deferral.** Do not start frontend screens or PWA work for any Phase 1 deliverable until deliverable 15 (Admin console) backend completion. Keep those frontend parts open and handle them together afterward. Do not refresh the frontend OpenAPI pin until that deferred frontend batch.
 
+## Phase 1 delivery tracking
+
+- `docs/PHASES.md` is the authoritative status and history for every deliverable, including deliverables 1–11. Before starting work, read the requested row and relevant preceding entries; do not infer acceptance from an implementation, merge, or green CI alone.
+- Work only on the explicitly requested deliverable/step. Preserve the tracker's accepted/in-progress distinctions and record backend completion separately from any frontend work that remains deferred. Do not copy changing task statuses or implementation histories into these instruction files.
+- When work changes a deliverable, update its `docs/PHASES.md` row and the related `docs/API.md`, `docs/RUNBOOK.md`, or `docs/DECISIONS.md` as applicable. `PROJECT_SPEC.md` and `docs/DESIGN.md` remain authoritative and must not be edited to fit an implementation.
+
 ## Golden Rules
 
 1. **One phase, one step at a time.** Work only on the step you were asked to do. Phases are in `PROJECT_SPEC.md` Section 14. Do not start the next phase or step without an explicit instruction.
