@@ -1,54 +1,6 @@
-# Runbook
 
-Deploy, migrations, backup, restore, and incident steps come with deliverable 18 (`PROJECT_SPEC.md` Sections 13 and 14). This file currently covers secrets, account operations (deliverable 4), tenants and roles (deliverable 5), timesheets (deliverable 11), and notifications (deliverable 12).
+## Audit exports
 
-## Local Setup & Verification Commands
+Audit exports use the `audit-exports` BullMQ queue and the shared S3-compatible export storage. Keep both the API and worker running, and configure the same storage settings as report exports. Jobs contain tenant and export IDs only; the worker reads the persisted filter snapshot, caps output at 250,000 rows, and writes tenant-prefixed CSV objects. Signed download URLs are valid for 15 minutes and should be treated as sensitive.
 
-### Initial hook setup (once per clone — Docker required for Gitleaks)
-- Root repo: `git config core.hooksPath .githooks`
-- App repos (`frontend` / `backend`): `npm run hooks:install`
-
-### Backend (`task-tracker-backend/`)
-- Install & dev: `npm install` | `npm run start:dev` (API) | `npm run worker:dev` (BullMQ)
-- Quality gates: `npm run lint` | `npm run typecheck` | `npm run test` | `npm run test:e2e` | `npm run build`
-- Database & API: `npx prisma migrate dev` | `npx prisma migrate deploy` | `npx prisma db seed` | `npm run openapi:export`
-
-### Frontend (`task-tracker-frontend/`)
-- Quality gates: `npm run lint` | `npm run typecheck` | `npm run test` | `npm run build`
-- API sync (deferred until deliverable 15 backend completion): `npm run api:pull`
-
-## Creating a tenant
-
-Backend repo, after `npm run build`. Uses `MIGRATION_DATABASE_URL` (the owner role):
-
-```
-npm run tenant:create -- --name "<name>" --slug <slug> --timezone <IANA timezone> --admin-email <email> --admin-name "<name>"
-```
-
-This creates the tenant, its five system roles, and the first user as an invited Tenant Admin. The admin then opens `/t/<slug>/login`, chooses "Forgot password", and the reset code sets the password and activates the account.
-
-## System roles and Tenant Admins
-
-- **Backfill or repair:** `npm run roles:sync` (owner role) creates missing system roles and resets drifted permissions to the code definition. Run it after new permission keys are deployed so existing tenants receive them.
-- **No Tenant Admin:** the command warns about each tenant without one. Run `npm run roles:sync -- --tenant <slug> --admin-email <email>` to make an existing user the Tenant Admin.
-- **Lost the last admin:** the API refuses to remove the last active Tenant Admin. Confirm requests through a channel other than the account.
-
-## Secret files
-
-The backend reads secrets from files named by `*_FILE` variables, never from the variables themselves. Keep secret files out of version control and do not paste values into chat, tickets, or logs. Web Push's `WEB_PUSH_VAPID_PRIVATE_KEY_FILE` follows this rule.
-
-## Timesheets
-
-`timesheets.workLogToleranceMinutes` is a tenant setting, defaults to 30, and accepts 0–480 minutes. A day's logged time exceeding worked time by more than this amount is a warning only; it never blocks submission. Utilization includes approved entries only. See `docs/API.md`, “Timesheets.”
-
-## Reports and exports
-
-Reports use the `report-exports` BullMQ queue. Run both the API and worker for exports and scheduled email; the API records the export durably and enqueues its job. Configure `S3_ENDPOINT`, `S3_BUCKET`, and S3 credentials before expecting a `READY` export. `S3_PUBLIC_ENDPOINT` may be set when signed URLs need a client-visible endpoint. Download URLs expire after 15 minutes. The worker claims each scheduled report once per tenant-local date, including during overlapping sweeps.
-
-If Redis is unavailable, queued exports remain durable and can be retried after recovery. Failed exports record only a safe error class. Check `report_exports` and `report_schedules` rows plus worker logs when investigating a failed or delayed report.
-
-## Notifications and Web Push
-
-Email and Web Push notifications are delivered by the backend worker. Start both the API and worker; notification rows are persisted first and the worker retries external delivery with exponential backoff (five attempts). A periodic recovery sweep requeues pending or failed rows if Redis was unavailable during dispatch. The tenant admin can inspect recent failures at `GET /api/v1/notifications/admin/failures` with `settings:write`; the report includes only a safe error class and attempt count. Check worker logs and the SMTP provider/Mailpit before changing user preferences or retrying an event.
-
-Web Push is optional. Configure all three variables or none: `WEB_PUSH_VAPID_PUBLIC_KEY`, `WEB_PUSH_VAPID_PRIVATE_KEY_FILE`, and `WEB_PUSH_VAPID_SUBJECT`. Keep the private key in a secret file, not an environment value. Without the complete configuration, push is disabled while in-app and email remain available. Endpoints returning 404 or 410 are removed automatically; users can register a new subscription from an authenticated client after Push is configured.
+Queued requests are durable in `audit_exports`; the worker recovery scheduler scans active tenants once a minute and re-enqueues queued rows if Redis was unavailable. For a delayed export, check queue health and the row's `status`, `updatedAt`, and safe `error` class under the owning tenant context. Do not manually update or delete export rows: lifecycle changes go through `audit_export_transition`. Do not log CSV contents or signed URLs. See `docs/API.md`, “Audit log and per-tenant exports.”

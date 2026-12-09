@@ -22,6 +22,13 @@ Format: date, decision, reason. Newest first within each section. Agents add ent
 
 ## Accepted
 
+**2026-12-09: Audit log read and tenant export (deliverable 14, backend).**
+- **Access.** All audit list and export routes require `audit:read` at tenant scope. Scoped grants are denied because audit events refer to many entity types, and the project has no common, reliable mapping from every event to a legal entity/site/department/team. Tenant RLS remains the isolation boundary. Export status and download links are requester-only.
+- **API and paging.** `GET /api/v1/audit-logs` uses newest-first cursor pagination and exact-match actor/action/entity filters plus inclusive UTC date filters. The `BigInt` row id is encoded as a decimal string in the API and cursor. Audit responses are `no-store`.
+- **Export.** A dedicated `AuditExport` row and `audit-exports` queue keep compliance export semantics separate from report permissions. The request stores immutable normalized filters and a server-time cutoff. CSV is used as the minimal Phase 1 format because Section 8.9 requires per-tenant export but does not specify formats. Files use tenant-prefixed S3-compatible object keys and 15-minute signed GET URLs; output is limited to 250,000 audit rows and formula prefixes are neutralized.
+- **Worker recovery and privacy.** Queue payloads contain IDs only. A one-minute recovery scan re-enqueues durable QUEUED records. Failure details are stored as safe error classes; audit snapshots themselves remain the responsibility of transactional writers and must not contain secrets or sensitive free text.
+- **Reason.** Section 8.9 defines audit fields, reader permission, append-only behavior, and tenant export but leaves route shape, scope, format, and lifecycle unspecified. Tenant-wide visibility and CSV are the smallest safe implementation consistent with the existing tenant model and worker/storage infrastructure.
+
 **2026-12-09: Notification delivery scope (deliverable 12, backend) — owner approved.**
 - **Channels and preferences.** Each regular event creates one in-app notification and queues email and push only when that channel is enabled in the recipient's `notificationPrefs`; missing preference means enabled. Security/compliance notices continue to bypass preferences. In-app notifications remain available regardless of email/push opt-outs.
 - **Delivery and retries.** Persist notifications in the originating transaction where a hook point exists; enqueue external deliveries only after commit. BullMQ retries external delivery with exponential backoff; record terminal failure on the notification row using a safe error class only. No notification job contains message body, email address, or push credentials—only tenant and notification IDs.
