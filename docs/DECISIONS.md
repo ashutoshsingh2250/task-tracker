@@ -692,4 +692,16 @@ Recorded 2026-12-02 at scaffold time (Phase 1, step 1). The full exact list is i
 - Redis image: `redis:7.4.12-alpine`
 - Caddy image: not yet pinned (deliverable 18)
 - Object storage image: `chrislusf/seaweedfs:4.56` (SeaweedFS, Apache-2.0)
+
+**2026-12-09: Reports and exports (deliverable 13, backend).**
+- The seven standard reports are fixed, parameterized queries, not user-defined SQL or a report builder. Parameters are report-specific; date ranges are bounded to 366 days. Exports support CSV, XLSX, and PDF.
+- `reports:read` governs inline report access and `reports:export` governs exports and schedules. The existing system-role matrix is unchanged; export access is granted explicitly through roles that carry `reports:export`.
+- Export and schedule rows snapshot the requester's resolved user scope. A tenant-wide reports-read grant is recorded as a tenant-wide snapshot; otherwise workers use the saved user ids so later role or reporting-line changes cannot broaden an existing request.
+- Export state transitions and schedule claims use narrowly scoped `SECURITY DEFINER` functions so `app_user` does not need direct update/delete grants. Files go to S3-compatible storage, and the requester's status endpoint issues a 15-minute signed download URL.
+- Interval schedules (1–366 days) belong to their creator and email the generated report to that owner's address. The worker claims a schedule once per tenant-local date, including during overlapping sweeps. Report builder functionality is deferred to Phase 2.
+- The Today route requires `attendance:read`, gives the caller only their own punch state, and uses attendance scope for due tasks, leave balances, and flagged-punch counts. Punch location, selfie and device details are excluded.
+- Verification: dedicated report e2e tests cover scoped reports, Today privacy, export processing and signed URLs, and schedule scope/deduplication/cancellation. The full backend e2e suite, lint, typecheck, unit tests, build, OpenAPI export, and CI passed for backend commit `caa77e1`.
+- The OpenAPI JSON is generated and published by backend CI, not committed to the backend repository. The frontend's pinned copy is intentionally deferred until deliverable 15 backend completion.
+
+## Existing report decisions placeholder
 - CI: `actions/checkout` v7.0.1 (`3d3c42e5aac5ba805825da76410c181273ba90b1`), `actions/setup-node` v7.2.0 (`8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce`), `actions/upload-artifact` v7.0.2 (`cf430e030ddbb5b0abf93d22962f4752f3646cd9`), `ghcr.io/gitleaks/gitleaks:v8.30.1`, `rhysd/actionlint:1.7.12`, runner `ubuntu-24.04`
