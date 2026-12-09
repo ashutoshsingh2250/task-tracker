@@ -26,6 +26,7 @@
 - **Migrations & Secrets:** Use `prisma migrate dev` (backward-compatible, never edit merged migrations, no auto-migrate on startup). Never expose secrets or print `.env`/`.secrets/` values (only variable names via `rg -o '^[A-Z_]+=' .env`). Flag exposed secrets immediately.
 - **Quality & Dependencies:** Include unit/integration tests with features (strictest on geo/attendance). Never disable tests, lint, or typechecks. Justify new packages in commit messages (check maintenance and license).
 - **Formatting:** No formatter is configured. Match surrounding code by hand (single quotes, semicolons, 2-space indent, trailing commas, lines up to ~200 chars). Never run Prettier on whole files.
+- **Commit messages:** Do not include `Co-Authored-By` trailers or other co-author attribution naming AI models or assistants (Claude, Codex, Grok, etc.). Before committing, remove any such trailer from the commit message; keep the summary and useful body text.
 
 ## Stack Conventions
 - **Backend:** Controllers → Services → Repositories. DTOs use `class-validator` (`whitelist`, `forbidNonWhitelisted`). Domain exceptions map to RFC 9457 Problem Details. Pure geo functions live in `src/geo`. Async jobs go to BullMQ workers. Log via `nestjs-pino` (no PII in bodies). Validate env with Zod at startup.

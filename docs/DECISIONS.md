@@ -702,6 +702,4 @@ Recorded 2026-12-02 at scaffold time (Phase 1, step 1). The full exact list is i
 - The Today route requires `attendance:read`, gives the caller only their own punch state, and uses attendance scope for due tasks, leave balances, and flagged-punch counts. Punch location, selfie and device details are excluded.
 - Verification: dedicated report e2e tests cover scoped reports, Today privacy, export processing and signed URLs, and schedule scope/deduplication/cancellation. The full backend e2e suite, lint, typecheck, unit tests, build, OpenAPI export, and CI passed for backend commit `caa77e1`.
 - The OpenAPI JSON is generated and published by backend CI, not committed to the backend repository. The frontend's pinned copy is intentionally deferred until deliverable 15 backend completion.
-
-## Existing report decisions placeholder
 - CI: `actions/checkout` v7.0.1 (`3d3c42e5aac5ba805825da76410c181273ba90b1`), `actions/setup-node` v7.2.0 (`8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce`), `actions/upload-artifact` v7.0.2 (`cf430e030ddbb5b0abf93d22962f4752f3646cd9`), `ghcr.io/gitleaks/gitleaks:v8.30.1`, `rhysd/actionlint:1.7.12`, runner `ubuntu-24.04`
