@@ -52,6 +52,18 @@ All routes need a verified session. Every change writes an audit row with before
 | `POST /users/:userId/unlock` | `users:write` reaching the user | 200 `{ result: "unlocked" \| "not-locked" }` | |
 | `POST /users/:userId/mfa-reset` | `users:write` reaching the user | 200 `{ result: "reset" \| "not-enrolled" }` | Turns MFA off, deletes recovery codes, signs the user out everywhere, and emails them a notice (through the worker). Refused (403) if the user holds an account-administration permission the actor lacks. |
 
+## Tenant settings (`/api/v1/admin/tenant-settings`)
+
+All routes require a verified session with `settings:write` at tenant scope. Settings updates write an append-only audit row in the same transaction. Tenant settings are isolated by the authenticated tenant; no tenant id is accepted from the client.
+
+| Method and path | Success | Notes |
+|---|---|---|
+| `GET /admin/tenant-settings` | 200 settings | Returns timezone, locale, branding, fixed password rules (`12–128` characters and not the email), and the effective session policy. |
+| `PATCH /admin/tenant-settings` | 200 settings | Partial update of `timezone`, `locale` (`en` or `hi`), branding `accent` and a tenant-scoped `logoKey`, or `session` (`idleMinutes` 5–1440, `absoluteHours` 1–720, `maxConcurrent` 1–50). A tenant timezone cannot change after any punch exists (`409 tenant-timezone-locked`). |
+| `POST /admin/tenant-settings/logo-upload` | 201 upload details | Returns a five-minute presigned `PUT` URL for a tenant-prefixed PNG, JPEG, or WebP logo up to 2 MiB. The declared content type and length are signed. Storage unavailable returns `503 tenant-logo-storage-unavailable`. |
+
+The logo upload response contains `{ key, uploadUrl, method, headers, maxBytes, expiresAt }`. The client stores the returned `key` through the settings PATCH; arbitrary keys and keys belonging to another tenant are rejected. SVG is not accepted.
+
 ## Org structure (`/api/v1`)
 
 All routes need a verified session. Reads need `org:read` and show only units in the caller's scope; a single unit outside it is 403 `out-of-scope`. Every change writes an audit row with before and after values in the same transaction.

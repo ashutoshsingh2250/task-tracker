@@ -12,7 +12,7 @@ Format: date, decision, reason. Newest first within each section. Agents add ent
   2. **Enforce Prettier in CI.** Add `prettier` as a pinned dev dependency in each app repo, with a config as close to the current style as Prettier allows (`singleQuote`, `printWidth` around 160 to 200), a `format:check` script run in CI next to lint, and a single formatting-only commit per repository after the current work lands, listed in `.git-blame-ignore-revs`. The cost is a new dependency (rule 11) and one large diff in each repo. Prettier also wraps lines it considers too long, so the result will not match today's layout exactly.
 - **Proposal.** Option 1 now. `AGENTS.md` is updated to say so. Option 2 can be picked up later as its own chore step if style drift becomes a review cost.
 
-**2026-12-06: Recurrence and overdue reminders (deliverable 9c).**
+**2026-12-06: Recurrence and overdue reminders (deliverable 9c) — owner accepted.**
 - Recurring tasks are top-level tasks; subtasks cannot carry a recurrence rule. The rule is an RFC 5545 RRULE using only `FREQ` (`DAILY`, `WEEKLY`, `MONTHLY`), optional `INTERVAL` (1â€“30), `BYDAY` for weekly (no ordinal weekdays), `BYMONTHDAY` for monthly (1â€“28), and `COUNT` (1â€“1000) or `UNTIL` (date/UTC timestamp), mutually exclusive. `DTSTART` is derived from `dueAt`, then `startAt`, then creation time. Unsupported clauses and rules with no future instances are rejected; occurrences retain the source task's local wall-clock time in the creator's timezone, falling back to the tenant timezone.
 - In-flight occurrences inherit the master's title, description, priority, status, and assignee at generation time and can be edited or archived independently. Each generated task stores its master ID and local date; a tenant-matched self-FK and unique `(recurrenceSourceId, recurrenceDate)` make cross-tenant references invalid and retries idempotent. The worker materializes through 30 days ahead. Archiving the master prevents further materialization but does not archive existing occurrences.
 - Every 15-minute overdue sweep uses server time and the assignee's timezone (creator if unassigned, otherwise tenant timezone) to decide local day. A reminder is due when `dueAt < now` and status is not DONE. At most one email reminder per task and local day is queued, to the active assignee (or creator if unassigned); the database notification dedupe key enforces this across concurrent workers and retries. No reminder is sent for archived tasks or completed tasks.
@@ -655,7 +655,10 @@ Browsers do not support reliable background location in a PWA, and continuous tr
 **2026-12-02: Pilot hosting is one Interserver Linux slice, running Docker Compose.**
 Chosen for cost and speed. Treated as a pilot, not highly available. Migration to a private server is a configuration change because images and compose files are identical.
 
-## Open
+**2026-12-10: Tenant settings API for deliverable 15.**
+
+The existing site, user, role, and attendance configuration APIs already cover their admin-console domains, so deliverable 15 adds only the missing tenant-level settings API at `/admin/tenant-settings`. It exposes timezone, locale, branding, fixed password-policy rules, and configurable session limits. Session overrides remain in `Tenant.settings`, using the existing defaults and enforcement path. Tenant timezone changes are rejected after the first punch because changing it would reinterpret tenant-local dates; site timezone changes already follow the same historical-data lock. Branding uploads use a dedicated presigned S3-compatible `PUT` endpoint, restricted to PNG, JPEG, and WebP files up to 2 MiB, with tenant-prefixed object keys. SVG is intentionally excluded because presigning alone cannot safely verify active content. The logo key must be returned by the upload endpoint and must match the authenticated tenant's key pattern before it can be saved. The frontend and pinned OpenAPI copy remain deferred until the backend deliverable is complete.
+
 
 - Map tiles: OpenStreetMap for pilot.
 - WhatsApp provider: decide in Phase 2.
