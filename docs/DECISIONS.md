@@ -22,6 +22,12 @@ Format: date, decision, reason. Newest first within each section. Agents add ent
 
 ## Accepted
 
+**2026-12-11: Frontend server-state management foundation.**
+- Add `@tanstack/react-query` 5.90.21 to the frontend for API-owned server state, caching, and query lifecycle management. Keep UI-only state local to components; do not introduce Redux or Zustand.
+- Initialize one `QueryClient` per browser app tree, with a 30-second default stale time, no focus refetch by default, bounded retries for transient failures, no retries for 4xx responses, and no mutation retries.
+- Feature hooks own typed query keys and data access; HTTP requests continue through the shared same-origin API helper. The first API-backed hook uses the generated task-list response/query types.
+- Reason: the frontend implementation plan specifies TanStack Query, and the task surfaces need a typed server-state boundary without duplicating caches or introducing another source of truth. Version pinned; MIT license; installed dependency audit reported zero vulnerabilities.
+
 **2026-12-09: Audit log read and tenant export (deliverable 14, backend).**
 - **Access.** All audit list and export routes require `audit:read` at tenant scope. Scoped grants are denied because audit events refer to many entity types, and the project has no common, reliable mapping from every event to a legal entity/site/department/team. Tenant RLS remains the isolation boundary. Export status and download links are requester-only.
 - **API and paging.** `GET /api/v1/audit-logs` uses newest-first cursor pagination and exact-match actor/action/entity filters plus inclusive UTC date filters. The `BigInt` row id is encoded as a decimal string in the API and cursor. Audit responses are `no-store`.
