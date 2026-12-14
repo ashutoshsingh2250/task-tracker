@@ -15,7 +15,7 @@ Deploy, migrations, backup, restore, and incident steps come with deliverable 18
 
 ### Frontend (`task-tracker-frontend/`)
 - Quality gates: `npm run lint` | `npm run typecheck` | `npm run test` | `npm run build`
-- API sync (deferred until deliverable 15 backend completion): `npm run api:pull`
+- API sync: `npm run api:pull` (run only when the backend contract changes and the owner authorizes the frontend update)
 
 ## Creating a tenant
 
