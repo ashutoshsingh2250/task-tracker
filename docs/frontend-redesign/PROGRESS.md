@@ -10,7 +10,7 @@ Start at the first unfinished row. A verified dependency is sufficient for the n
 | [FE-03](assignments/FE-03-application-shell.md) | Application shell | FE-02 | Verified | Frontend `becc68c`. Root `3e6e42e`. [CI](https://github.com/ashutoshsingh2250/task-tracker-frontend/actions/runs/49849116662) green | [FE-03](evidence/FE-03.md). Captures outside Git: `task-tracker-evidence/fe-03` | Pending |
 | [FE-04](assignments/FE-04-authentication.md) | Authentication | FE-03 | Verified | Frontend `b614974`. Root `a443ff0`. [CI](https://github.com/ashutoshsingh2250/task-tracker-frontend/actions/runs/49855538368) | [FE-04](evidence/FE-04.md). Captures outside Git: `task-tracker-evidence/fe-04`. Smoke 18, full e2e 102 | Pending |
 | [FE-05](assignments/FE-05-today.md) | Today | FE-04 | Verified | Frontend `05cfdf0`. Root `b2fbfcb`. [CI](https://github.com/ashutoshsingh2250/task-tracker-frontend/actions/runs/49863631250) | [FE-05](evidence/FE-05.md). Captures outside Git: `task-tracker-evidence/fe-05`. App shell and offline 20, full e2e 102 | Pending |
-| [FE-06](assignments/FE-06-task-list.md) | Task list | FE-05 | Not started | — | — | Pending |
+| [FE-06](assignments/FE-06-task-list.md) | Task list | FE-05 | Verified | Frontend `e234f38`. [CI](https://github.com/ashutoshsingh2250/task-tracker-frontend/actions/runs/49866349484) | [FE-06](evidence/FE-06.md). Captures outside Git: `task-tracker-evidence/fe-06`. Tasks e2e 24, full e2e 102 | Pending |
 | [FE-07](assignments/FE-07-board-and-calendar.md) | Board and calendar | FE-06 | Not started | — | — | Pending |
 | [FE-08](assignments/FE-08-task-editor-and-collaboration.md) | Task editor and collaboration | FE-07 | Not started | — | — | Pending |
 | [FE-09](assignments/FE-09-leave.md) | Leave | FE-08 | Not started | — | — | Pending |
@@ -31,4 +31,4 @@ Start at the first unfinished row. A verified dependency is sufficient for the n
 
 States are Not started, In progress, Implemented, Verified, Blocked. Record the affected repository, SHA, run link, fixture or capture location, check totals and unresolved issues. For a docs-only baseline record the compared frontend SHA. Never include private tenant data. Keep the independent Phase 1 tracker unchanged.
 
-On 2026-12-16 the FE-00 baseline defects were corrected in frontend `6f08dfd` before FE-04. FE-06 onward stays not started until each assignment begins. See the decision log.
+On 2026-12-16 the FE-00 baseline defects were corrected in frontend `6f08dfd` before FE-04. FE-07 onward stays not started until each assignment begins. See the decision log.
