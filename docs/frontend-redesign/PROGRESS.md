@@ -5,7 +5,7 @@ Start at the first unfinished row. A verified dependency is sufficient for the n
 | Guide | Assignment | Depends on | State | Commit and CI | Evidence | Owner review |
 |---|---|---|---|---|---|---|
 | [FE-00](assignments/FE-00-visual-baseline.md) | Visual baseline | None | Verified | Frontend `7e423d6`, no app commit. Root `a456d0d`. [CI](https://github.com/ashutoshsingh2250/task-tracker/actions/runs/49831044093) green | [FE-00](evidence/FE-00.md). Captures outside Git: `task-tracker-evidence/fe-00`. Smoke and app shell: 34 passed | Pending |
-| [FE-01](assignments/FE-01-brand-and-tokens.md) | Brand and tokens | FE-00 | Not started | — | — | Pending |
+| [FE-01](assignments/FE-01-brand-and-tokens.md) | Brand and tokens | FE-00 | Verified | Frontend `8e4f757`. [CI](https://github.com/ashutoshsingh2250/task-tracker-frontend/actions/runs/49837917908) green | [FE-01](evidence/FE-01.md). Captures outside Git: `task-tracker-evidence/fe-01` | Pending |
 | [FE-02](assignments/FE-02-shared-controls.md) | Shared controls | FE-01 | Not started | — | — | Pending |
 | [FE-03](assignments/FE-03-application-shell.md) | Application shell | FE-02 | Not started | — | — | Pending |
 | [FE-04](assignments/FE-04-authentication.md) | Authentication | FE-03 | Not started | — | — | Pending |

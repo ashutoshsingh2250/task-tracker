@@ -22,6 +22,13 @@ Format: date, decision, reason. Newest first within each section. Agents add ent
 
 ## Accepted
 
+**2026-12-16: Workline visual tokens replace the Shift Ledger palette.**
+- Canvas, white surfaces, deep navy navigation, and indigo primary replace the paper and amber set. Manrope, Inter, and Noto Sans Devanagari replace Schibsted Grotesk and Instrument Sans. Radii are 7, 10, 14, and 5px. Gutters are 16px below 64rem and 32px from 64rem. English display tracking stays at -0.02em. Hindi tracking stays at 0.
+- Legacy names remain: paper is canvas, ink is heading, ink-muted is secondary, rule is divider, and signal is primary. ink-on-signal is on-primary and is no longer the same value as ink, so slider handle text stays readable on an indigo fill. Focus uses the focus token. Status and priority names now point at success, warning, danger, and information, and they stay distinct from primary.
+- Shared primary buttons still use the heading fill. The shared-controls assignment owns restyling those actions to primary. Navigation icons are registered and not applied to the shell yet.
+- lucide-react (ISC) is the outline icon set. Brand artwork stays original SVG.
+- Reason: the owner directed the Workline identity in docs/frontend-redesign. DESIGN.md interaction rules stay. PROJECT_SPEC.md and DESIGN.md are unchanged.
+
 **2026-12-11: Frontend server-state management foundation.**
 - Add `@tanstack/react-query` 5.90.21 to the frontend for API-owned server state, caching, and query lifecycle management. Keep UI-only state local to components; do not introduce Redux or Zustand.
 - Initialize one `QueryClient` per browser app tree, with a 30-second default stale time, no focus refetch by default, bounded retries for transient failures, no retries for 4xx responses, and no mutation retries.
