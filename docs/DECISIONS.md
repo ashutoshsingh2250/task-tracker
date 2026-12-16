@@ -22,6 +22,11 @@ Format: date, decision, reason. Newest first within each section. Agents add ent
 
 ## Accepted
 
+**2026-12-16: Shared controls use one overlay and indigo primary actions.**
+- Primary buttons and action links use the primary and on-primary tokens. Secondary is an outlined surface action. Quiet and danger stay. A pending button sets aria-busy and disables itself without changing its type, so a submit control still submits and a second click does not fire.
+- Dialog, drawer, and bottom sheet share one overlay. It moves focus inside, restores focus on close, traps Tab, and ignores Escape and the backdrop while pending. The deactivate person dialog, the preview task drawer, and the preview create-task sheet are the first examples. Other dialogs stay as they are until a later assignment.
+- Reason: FE-01 left primary actions on the heading fill, and the component contract asks for one overlay before broad adoption.
+
 **2026-12-16: Workline visual tokens replace the Shift Ledger palette.**
 - Canvas, white surfaces, deep navy navigation, and indigo primary replace the paper and amber set. Manrope, Inter, and Noto Sans Devanagari replace Schibsted Grotesk and Instrument Sans. Radii are 7, 10, 14, and 5px. Gutters are 16px below 64rem and 32px from 64rem. English display tracking stays at -0.02em. Hindi tracking stays at 0.
 - Legacy names remain: paper is canvas, ink is heading, ink-muted is secondary, rule is divider, and signal is primary. ink-on-signal is on-primary and is no longer the same value as ink, so slider handle text stays readable on an indigo fill. Focus uses the focus token. Status and priority names now point at success, warning, danger, and information, and they stay distinct from primary.
