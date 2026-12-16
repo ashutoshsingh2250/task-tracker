@@ -22,6 +22,12 @@ Format: date, decision, reason. Newest first within each section. Agents add ent
 
 ## Accepted
 
+**2026-12-17: Reports share one toolbar and keep jobs below the table.**
+- Every report uses the same toolbar: the report, only the filters that report accepts, and CSV, XLSX, and PDF together. The selected window is shown under the toolbar. Below 640px those filters open in a sheet.
+- The table uses the server title, headings, and context. Numeric columns align to the end. Wide rows scroll inside the table region.
+- Export rows show pending, ready, failed, or expired from the existing status response. A ready link with no URL is expired. A link that is present is dropped after 15 minutes and is not stored. Schedules stay in an open disclosure under the exports and can still be created and cancelled.
+- Reason: the reports assignment asks for one toolbar, full-width results, and grouped export states. Frontend `553500d`.
+
 **2026-12-17: Team attendance shows one view at a time and reviews a punch in a drawer.**
 - Checked in now, the attendance register, flagged punches, and corrections are separate. The date range stays with the register. Review queues load only for `attendance:approve`, and only while that view is open.
 - Person, worksite, time, and labeled flags line up on a wide screen. On a phone each value keeps its label. Review this punch opens a drawer with the location request, the selfie request, the required note, and the decision. A correction opens the same way, including the replacement confirmation.
