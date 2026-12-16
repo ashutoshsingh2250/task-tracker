@@ -22,6 +22,12 @@ Format: date, decision, reason. Newest first within each section. Agents add ent
 
 ## Accepted
 
+**2026-12-17: Organization is one hierarchy with the editor beside the selected unit.**
+- Legal entities, sites, departments, and teams use native disclosure. A unit with children expands from the keyboard. Edit, add, and deactivate are named actions.
+- On a wide screen the editor sits beside the hierarchy. On a phone the parent trail, the children, and the editor stack, and the full tree stays hidden while a unit is selected.
+- Saving keeps that unit selected. A duplicate name, a locked site timezone, and an in-use deactivation are explained from the server response. An unchanged site timezone is omitted from the update.
+- Reason: the organization assignment asks for a navigable hierarchy and server feedback for those restrictions. Frontend `a1b8643`.
+
 **2026-12-17: CI pulls Node from the public ECR mirror and installs actionlint from its release.**
 - The frontend image uses `public.ecr.aws/docker/library/node:22.23.5-alpine3.24`, the public mirror of the same Docker Official tag. The tag is unchanged.
 - Root CI installs actionlint 1.7.12 from the GitHub release and checks `8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8` before running it. Compose validation still uses the runner's Docker CLI and does not pull an image. gitleaks stays on `ghcr.io`.

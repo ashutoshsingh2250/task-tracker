@@ -20,7 +20,7 @@ Start at the first unfinished row. A verified dependency is sufficient for the n
 | [FE-13](assignments/FE-13-notifications.md) | Notifications | FE-12 | Verified | Frontend `393265b`. Root `cc166a0`. [CI](https://github.com/ashutoshsingh2250/task-tracker-frontend/actions/runs/49885221237) | [FE-13](evidence/FE-13.md). Captures outside Git: `task-tracker-evidence/fe-13`. Notifications e2e 8, full e2e 112 | Pending |
 | [FE-14](assignments/FE-14-admin-navigation.md) | Admin navigation | FE-13 | Verified | Frontend `d4d621c`. Root `628d53f`. [CI](https://github.com/ashutoshsingh2250/task-tracker-frontend/actions/runs/49890215013) | [FE-14](evidence/FE-14.md). Captures outside Git: `task-tracker-evidence/fe-14`. Admin navigation e2e on desktop and phone, full e2e 114 | Pending |
 | [FE-15](assignments/FE-15-people.md) | People | FE-14 | Verified | Frontend `8dc575a`. Root `e678865`. [CI](https://github.com/ashutoshsingh2250/task-tracker-frontend/actions/runs/49900465164) | [FE-15](evidence/FE-15.md). Captures outside Git: `task-tracker-evidence/fe-15`. People e2e 8, full e2e 116, unit 114 | Pending |
-| [FE-16](assignments/FE-16-organization.md) | Organization | FE-15 | Not started | — | — | Pending |
+| [FE-16](assignments/FE-16-organization.md) | Organization | FE-15 | Verified | Frontend `a1b8643`. [CI](https://github.com/ashutoshsingh2250/task-tracker-frontend/actions/runs/49916120098) | [FE-16](evidence/FE-16.md). Captures outside Git: `task-tracker-evidence/fe-16`. Organization e2e on desktop and phone, full e2e 118, unit 115 | Pending |
 | [FE-17](assignments/FE-17-attendance-settings.md) | Attendance settings | FE-16 | Not started | — | — | Pending |
 | [FE-18](assignments/FE-18-workspace-configuration.md) | Workspace configuration | FE-17 | Not started | — | — | Pending |
 | [FE-19](assignments/FE-19-audit-and-account-security.md) | Audit and account security | FE-18 | Not started | — | — | Pending |
@@ -31,4 +31,4 @@ Start at the first unfinished row. A verified dependency is sufficient for the n
 
 States are Not started, In progress, Implemented, Verified, Blocked. Record the affected repository, SHA, run link, fixture or capture location, check totals and unresolved issues. For a docs-only baseline record the compared frontend SHA. Never include private tenant data. Keep the independent Phase 1 tracker unchanged.
 
-On 2026-12-16 the FE-00 baseline defects were corrected in frontend `6f08dfd` before FE-04. FE-16 onward stays not started until each assignment begins. See the decision log.
+On 2026-12-16 the FE-00 baseline defects were corrected in frontend `6f08dfd` before FE-04. FE-17 onward stays not started until each assignment begins. See the decision log.
