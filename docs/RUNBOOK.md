@@ -25,7 +25,11 @@ Backend repo, after `npm run build`. Uses `MIGRATION_DATABASE_URL` (the owner ro
 npm run tenant:create -- --name "<name>" --slug <slug> --timezone <IANA timezone> --admin-email <email> --admin-name "<name>"
 ```
 
-This creates the tenant, its five system roles, and the first user as an invited Tenant Admin. The admin then opens `/t/<slug>/login`, chooses "Forgot password", and the reset code sets the password and activates the account.
+This creates the tenant, its five system roles, and the first user as an invited Tenant Admin. It queues the invitation through the notification worker. The admin follows the invitation link to set a password. If delivery could not be queued, the command reports that the tenant already exists. Use "Forgot password" from `/t/<slug>/login` to request a reset instead of rerunning the create command.
+
+For a local operator flow, start the backend's isolated provisioning service with `npm run tenant:console`. Set `OPERATOR_KEY_FILE` to a file containing a random 64-character lowercase hexadecimal key. The service also needs the normal `MIGRATION_DATABASE_URL` and `REDIS_URL`; it listens only on `127.0.0.1:4010`. Start the frontend on `127.0.0.1:3000`, open `http://127.0.0.1:3000/operator`, and enter the key. The operator service accepts requests only from that loopback origin and is not mounted in the tenant API. Keep the key private and lock the console when finished.
+
+After the first sign-in, the Tenant Admin sees setup progress on Today and the admin home. The checklist covers a worksite, active attendance geofence, shift, ten team members, and an active shift assignment for an employee. Workspace settings remain available from the checklist for branding and policy review.
 
 ## System roles and Tenant Admins
 

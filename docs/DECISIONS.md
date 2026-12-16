@@ -731,7 +731,8 @@ Recorded 2026-12-02 at scaffold time (Phase 1, step 1). The full exact list is i
 **2026-12-16: First-admin invitation and tenant setup.**
 - Tenant creation stays in the owner-role `tenant:create` CLI. `app_user` cannot insert a tenant under forced RLS; no public create-tenant API is introduced.
 - The CLI sets the initial Tenant Admin invitation expiry to seven days and queues only tenant and user ids to the existing invitation worker. It validates `REDIS_URL` and waits for Redis before provisioning. If dispatch fails after the transaction, it reports the created tenant and tells the operator not to rerun the command.
-- The first-admin setup guide derives progress from existing site, active geofence, shift, and user APIs. The shift page creates and deactivates shifts and uses the bulk assignment route for active or invited users. Server-side permissions remain authoritative.
+- The loopback operator console is a separate Nest module on `127.0.0.1:4010`, protected by an `OPERATOR_KEY_FILE` bearer key, with browser access restricted to `http://127.0.0.1:3000`. It exposes tenant directory and provisioning routes outside the tenant API process. Provisioning reuses the owner-role creation service.
+- The first-admin setup guide derives progress from existing site, active geofence, shift, user, and active shift-assignment APIs. Setup is complete after a site, active geofence, shift, ten team members, and an active employee shift assignment exist. The shift page creates and deactivates shifts and uses the bulk assignment route for active or invited users. Server-side permissions remain authoritative.
 
 **2026-12-16: Manager review of attendance corrections.**
 - Rejection requires the backend's three-character minimum decision note. Approval may omit a note.

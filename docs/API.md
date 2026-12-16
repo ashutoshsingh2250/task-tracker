@@ -2,6 +2,17 @@
 
 The OpenAPI document is the reference for every endpoint, request, and response. This file covers what it does not show. Conventions are defined in `PROJECT_SPEC.md` Section 9.
 
+## Operator tenant provisioning service
+
+The local-only operator service is a separate Nest module started with `npm run tenant:console`. It listens on `127.0.0.1:4010`, uses an `OPERATOR_KEY_FILE` bearer key, and accepts browser requests only from `http://127.0.0.1:3000`. Its routes are exported in OpenAPI for the operator client but are never mounted in the tenant API process. Tenant provisioning runs with the database owner role and uses the existing audited tenant creation flow.
+
+| Method and path | Success | Notes |
+|---|---|---|
+| `GET /api/v1/operator/tenants` | 200 directory | Returns active tenant name, slug, and timezone. Requires the operator bearer key. |
+| `POST /api/v1/operator/tenants` | 201 provisioned tenant | Requires `{ name, slug, timezone, adminName, adminEmail }`. Creates the tenant and initial Tenant Admin and queues the invitation after commit. `invitationQueued: false` means provisioning succeeded but delivery dispatch failed. A duplicate slug returns 409. |
+
+This is a loopback operator contract, not a public tenant API. The frontend operator page is served at `/operator` only on the loopback host.
+
 ## OpenAPI document
 
 - The running backend serves it at `/api/v1/openapi.json`, with a browsable UI at `/api/v1/docs`.
