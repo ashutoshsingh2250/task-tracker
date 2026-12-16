@@ -376,6 +376,8 @@ In-app notifications are always retained regardless of channel preferences. Secu
 
 ## Leave (`/api/v1/leave`)
 
+The `/leave` frontend uses the personal balances, own requests, pending reviews, request decisions, and leave type list and create endpoints below. Today reads the same personal balances endpoint for its leave summary.
+
 Leave types, balances, requests, and the manager-to-HR approval chain (deliverable 10, backend). Design and choices are in `docs/DECISIONS.md`, "Leave - types, balances, requests, and the manager-to-HR approval chain (deliverable 10, backend)". Every route needs a verified session. `leave:read` always reaches the caller's own data and, for managers and above, the people in their scope; `leave:approve` reaches the requester of a pending request. Accrual and day recompute run in the worker every 15 minutes.
 
 | Method and path | Permission | Success | Notes |
