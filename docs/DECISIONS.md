@@ -22,6 +22,13 @@ Format: date, decision, reason. Newest first within each section. Agents add ent
 
 ## Accepted
 
+**2026-12-17: People is one directory grid, and the profile editor is a drawer.**
+- Name, placement, status, and actions line up on a wide screen. On a phone each value keeps its label. A full profile shows the email under the name. A limited profile shows Limited profile and does not render email, phone, employee code, language, timezone, department, or manager.
+- The editor is the shared drawer. Identity, employment, and the reporting line stay grouped. Unchanged placement is omitted from the update once the organization tree has loaded, so a save does not clear the current site, department, or team.
+- Import stays upload, check, review, then apply. Apply is available only when the dry run has a plan and no row errors. The plan expiry, error report, and all-or-nothing apply stay. Invitation success stays on the page. Update, resend, reactivation, and deactivation success stay on that row. A rejected deactivation stays open and keeps the typed reassignment.
+- The image publish job is blocked. Docker Hub returned 401 while resolving `docker/dockerfile:1`, then 429 (`too many failed login attempts`) while resolving `node:22.23.5-alpine3.24`. The syntax directive was removed because this Dockerfile uses only standard instructions. That did not clear the registry block. Frontend `4a06b73` and `1134bd0`.
+- Reason: the people assignment aligns the directory and keeps import, invitation, and deactivation behavior. The image job cannot pull its base image from Docker Hub right now.
+
 **2026-12-17: Admin destinations stay in six groups and detail pages link back to Admin.**
 - Workspace, organization, people, attendance, task configuration, and security show only the destinations the signed-in grants allow. A group with nothing permitted is omitted.
 - Workspace settings, sites and geofences, and attendance policy open the existing settings page on that section. Leave administration opens the existing leave page on its administration view, and only for a tenant grant. No new admin route was added.
