@@ -22,6 +22,13 @@ Format: date, decision, reason. Newest first within each section. Agents add ent
 
 ## Accepted
 
+**2026-12-17: Admin destinations stay in six groups and detail pages link back to Admin.**
+- Workspace, organization, people, attendance, task configuration, and security show only the destinations the signed-in grants allow. A group with nothing permitted is omitted.
+- Workspace settings, sites and geofences, and attendance policy open the existing settings page on that section. Leave administration opens the existing leave page on its administration view, and only for a tenant grant. No new admin route was added.
+- Detail pages keep a Back to Admin link. When a group has more than one destination, those sections sit in a compact row. The settings page keeps its own section tabs. Admin stays selected on nested admin URLs. Account security stays on the account menu route.
+- An account with no administration sections sees that refusal.
+- Reason: the admin navigation assignment groups those destinations and keeps detail pages on the existing routes. Frontend `d4d621c`.
+
 **2026-12-17: Notifications group by local day and keep delivery preferences beside the inbox.**
 - The inbox keeps server order and groups consecutive items that share a local calendar day. Today and Yesterday use those labels. Other days use a medium date. Unread is a dot plus the word Unread. Mark as read stays only on unread items.
 - On a wide screen delivery preferences sit beside the inbox. Below that breakpoint they stay behind Delivery preferences. Email and push stay separate. Browser permission is requested only from Enable browser notifications. Unavailable, denied, and iOS guidance stay.
