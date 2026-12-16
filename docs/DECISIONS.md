@@ -737,3 +737,5 @@ Recorded 2026-12-02 at scaffold time (Phase 1, step 1). The full exact list is i
 - Rejection requires the backend's three-character minimum decision note. Approval may omit a note.
 - When approval would replace an existing approved correction for the date, the UI states this and requires an explicit checkbox confirmation before enabling approval.
 - The Team queue displays the request reason, proposed times, and count of existing punches. It does not request location, selfie, or day-map data.
+
+**2026-12-16 follow-up: manager attendance details.** Day-map coordinates and geofences are requested only after an approver with `attendance:approve` selects the explicit location-details action; the result stays in component state and is cleared when closed. Selfie links are requested only after the explicit action, are never put in the query cache or persistent storage, and disappear from the page when the server-issued 60-second expiry is reached. Both backend routes return `Cache-Control: no-store` and audit access. Browser coverage confirms neither endpoint is called before the user action.
