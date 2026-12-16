@@ -22,6 +22,11 @@ Format: date, decision, reason. Newest first within each section. Agents add ent
 
 ## Accepted
 
+**2026-12-17: CI pulls Node from the public ECR mirror and installs actionlint from its release.**
+- The frontend image uses `public.ecr.aws/docker/library/node:22.23.5-alpine3.24`, the public mirror of the same Docker Official tag. The tag is unchanged.
+- Root CI installs actionlint 1.7.12 from the GitHub release and checks `8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8` before running it. Compose validation still uses the runner's Docker CLI and does not pull an image. gitleaks stays on `ghcr.io`.
+- Reason: Docker Hub is rejecting these runners with 401 and 429 (`too many failed login attempts`). Waiting and removing the syntax frontend did not clear the lockout.
+
 **2026-12-17: People is one directory grid, and the profile editor is a drawer.**
 - Name, placement, status, and actions line up on a wide screen. On a phone each value keeps its label. A full profile shows the email under the name. A limited profile shows Limited profile and does not render email, phone, employee code, language, timezone, department, or manager.
 - The editor is the shared drawer. Identity, employment, and the reporting line stay grouped. Unchanged placement is omitted from the update once the organization tree has loaded, so a save does not clear the current site, department, or team.
