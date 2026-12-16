@@ -241,6 +241,7 @@ Manager and admin views of attendance, plus the review of flagged punches. Desig
 |---|---|---|---|
 | `GET /live-board` | `attendance:read` | 200 `{ items, nextCursor, asOf }` | People checked in now. Optional `siteId`, `teamId`, `departmentId`. |
 | `GET /register` | `attendance:read` | 200 `{ items, nextCursor }` | Stored attendance days. Required `from` and `to`; optional `siteId`, `teamId`, `departmentId`, `userId`, `status`. |
+| `GET /me/schedule` | `attendance:read` | 200 `{ workDate, timezone, shift, day, punches }` | Always returns the signed-in user's schedule for the current site-local date (tenant timezone when there is no active site). A missing assignment gives `shift: null`. Punch projections contain only id, type, time, status, and flags; no location, device, or selfie data. `Cache-Control: no-store`. |
 | `GET /flagged-punches` | `attendance:approve` | 200 `{ items, nextCursor }` | Flagged punches with no review yet. Optional `siteId`, `teamId`, `departmentId`. `Cache-Control: no-store`. |
 | `POST /punches/:punchId/review` | `attendance:approve` | 200 `{ review, day }` | Body `{ decision, comment }`. |
 | `GET /punches/:punchId/selfie` | `attendance:read` | 200 `{ url, expiresAt }` | `Cache-Control: no-store`. |
