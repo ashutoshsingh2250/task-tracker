@@ -732,3 +732,8 @@ Recorded 2026-12-02 at scaffold time (Phase 1, step 1). The full exact list is i
 - Tenant creation stays in the owner-role `tenant:create` CLI. `app_user` cannot insert a tenant under forced RLS; no public create-tenant API is introduced.
 - The CLI sets the initial Tenant Admin invitation expiry to seven days and queues only tenant and user ids to the existing invitation worker. It validates `REDIS_URL` and waits for Redis before provisioning. If dispatch fails after the transaction, it reports the created tenant and tells the operator not to rerun the command.
 - The first-admin setup guide derives progress from existing site, active geofence, shift, and user APIs. The shift page creates and deactivates shifts and uses the bulk assignment route for active or invited users. Server-side permissions remain authoritative.
+
+**2026-12-16: Manager review of attendance corrections.**
+- Rejection requires the backend's three-character minimum decision note. Approval may omit a note.
+- When approval would replace an existing approved correction for the date, the UI states this and requires an explicit checkbox confirmation before enabling approval.
+- The Team queue displays the request reason, proposed times, and count of existing punches. It does not request location, selfie, or day-map data.
