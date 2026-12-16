@@ -22,6 +22,13 @@ Format: date, decision, reason. Newest first within each section. Agents add ent
 
 ## Accepted
 
+**2026-12-17: Team attendance shows one view at a time and reviews a punch in a drawer.**
+- Checked in now, the attendance register, flagged punches, and corrections are separate. The date range stays with the register. Review queues load only for `attendance:approve`, and only while that view is open.
+- Person, worksite, time, and labeled flags line up on a wide screen. On a phone each value keeps its label. Review this punch opens a drawer with the location request, the selfie request, the required note, and the decision. A correction opens the same way, including the replacement confirmation.
+- The location and selfie are requested only from those buttons. The selfie link stays in memory and is cleared when it expires or the drawer closes. A register work date is formatted from its UTC calendar date.
+- A forbidden live board says access does not include team attendance. Without approval access, the review views say access does not include flagged-punch review.
+- Reason: the team assignment separates those views and keeps maps and selfies behind an explicit request. Frontend `92548b8`.
+
 **2026-12-17: Timesheet editing is inline on a wide screen and a sheet on a phone.**
 - Week navigation and the weekly total sit in one header with Submit week. Each day is one row: day, logged entry, worked minutes, state, and a text action. Confirm removal stays a danger button.
 - Below 640px the editor is the shared bottom sheet, rendered inside that day so the Minutes label stays with the row. Wider screens edit in the row. The sheet stays closed until the media query matches, so the first paint matches the server.
