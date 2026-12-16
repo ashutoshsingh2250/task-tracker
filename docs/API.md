@@ -417,6 +417,8 @@ Leave types, balances, requests, and the manager-to-HR approval chain (deliverab
 
 ## Timesheets (`/api/v1/time-entries`, `/api/v1/timesheets`)
 
+The `/timesheets` frontend uses the week, time entry, submission, and approval endpoints below. It submits the Monday of the selected week in the JSON body, including when the employee is viewing an earlier week.
+
 Daily time entries, the ISO week, and the approval chain (deliverable 11, backend). Design and choices are in `docs/DECISIONS.md`, "Timesheets - daily entries, the ISO week, and the approval chain (deliverable 11, backend)". Every route needs a verified session. `timesheets:read` reaches the caller's own entries and, for managers and above, the people in their scope; `timesheets:approve` reaches the requester of a submitted week. A week is the ISO week, Monday through Sunday, named by its Monday (`YYYY-MM-DD`).
 
 | Method and path | Permission | Success | Notes |

@@ -66,6 +66,9 @@ The timesheets module, in the backend repo, `src/timesheets/`. No new tables: `T
 - **Utilization.** Counts only APPROVED minutes, by user and task, for everyone `timesheets:read` reaches, in a date window defaulting to the start of the month through today.
 - **Audit.** Entry create, update, delete, submit, approve, reject, and settings changes are audited in the same transaction with ids, enums, numbers, and dates only, never the note.
 
+**2026-12-16: Review complete timesheet weeks in the frontend.**
+The review list groups submitted entries by employee and ISO week. When the pending list has more pages, load the remaining entries before enabling decisions. The API pages individual entries in creation order and a decision applies to the entire week, so a partial page can omit entries covered by that decision.
+
 **2026-12-07: Offline punch sync endpoint (backend step of the offline queue).**
 The PWA queues punches it could not send; this endpoint replays them. `POST /api/v1/attendance/punches/sync` (permission `attendance:write`, the session user only) takes `{ items }`, runs the items oldest first through the ordinary punch pipeline, and returns `{ results }` in input order, one per item (a punch, a replay, or the Problem Details of a refusal). A refused item never blocks the rest. Choices where the spec is silent:
 - **Route and shape.** One batch endpoint under `/attendance/punches/sync` (HTTP 200), not a per-item endpoint: the PWA queue is one blob of items, and per-item results keep a bad item from blocking the rest. Body is whitelisted (unknown fields 400), and an empty batch is 400.
