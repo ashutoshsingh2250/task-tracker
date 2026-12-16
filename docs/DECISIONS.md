@@ -727,3 +727,8 @@ Recorded 2026-12-02 at scaffold time (Phase 1, step 1). The full exact list is i
 - Team navigation is shown when an effective grant has attendance read beyond self scope, or attendance approval. Mobile keeps the four-item primary tab bar and places Team under More.
 - `/team` reads the scoped live board and date-bounded attendance register. The flagged queue is fetched only for accounts with `attendance:approve`; every decision requires the backend's comment of 3 to 500 characters. Backend scope and authorization remain authoritative.
 - The browser presents the server's date-time values in the viewer's locale. The register uses calendar dates as UTC date-only values. The frontend does not request selfie URLs or day-map coordinates as part of these lists.
+
+**2026-12-16: First-admin invitation and tenant setup.**
+- Tenant creation stays in the owner-role `tenant:create` CLI. `app_user` cannot insert a tenant under forced RLS; no public create-tenant API is introduced.
+- The CLI sets the initial Tenant Admin invitation expiry to seven days and queues only tenant and user ids to the existing invitation worker. It validates `REDIS_URL` and waits for Redis before provisioning. If dispatch fails after the transaction, it reports the created tenant and tells the operator not to rerun the command.
+- The first-admin setup guide derives progress from existing site, active geofence, shift, and user APIs. The shift page creates and deactivates shifts and uses the bulk assignment route for active or invited users. Server-side permissions remain authoritative.
