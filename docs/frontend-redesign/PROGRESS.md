@@ -1,0 +1,32 @@
+# Workline progress
+
+Start at the first unfinished row. A verified dependency is sufficient for the next assignment. Only the owner may mark a visual review complete.
+
+| Guide | Assignment | Depends on | State | Commit and CI | Evidence | Owner review |
+|---|---|---|---|---|---|---|
+| [FE-00](assignments/FE-00-visual-baseline.md) | Visual baseline | None | Not started | — | — | Pending |
+| [FE-01](assignments/FE-01-brand-and-tokens.md) | Brand and tokens | FE-00 | Not started | — | — | Pending |
+| [FE-02](assignments/FE-02-shared-controls.md) | Shared controls | FE-01 | Not started | — | — | Pending |
+| [FE-03](assignments/FE-03-application-shell.md) | Application shell | FE-02 | Not started | — | — | Pending |
+| [FE-04](assignments/FE-04-authentication.md) | Authentication | FE-03 | Not started | — | — | Pending |
+| [FE-05](assignments/FE-05-today.md) | Today | FE-04 | Not started | — | — | Pending |
+| [FE-06](assignments/FE-06-task-list.md) | Task list | FE-05 | Not started | — | — | Pending |
+| [FE-07](assignments/FE-07-board-and-calendar.md) | Board and calendar | FE-06 | Not started | — | — | Pending |
+| [FE-08](assignments/FE-08-task-editor-and-collaboration.md) | Task editor and collaboration | FE-07 | Not started | — | — | Pending |
+| [FE-09](assignments/FE-09-leave.md) | Leave | FE-08 | Not started | — | — | Pending |
+| [FE-10](assignments/FE-10-weekly-timesheets.md) | Weekly timesheets | FE-09 | Not started | — | — | Pending |
+| [FE-11](assignments/FE-11-team-attendance.md) | Team attendance | FE-10 | Not started | — | — | Pending |
+| [FE-12](assignments/FE-12-reports.md) | Reports | FE-11 | Not started | — | — | Pending |
+| [FE-13](assignments/FE-13-notifications.md) | Notifications | FE-12 | Not started | — | — | Pending |
+| [FE-14](assignments/FE-14-admin-navigation.md) | Admin navigation | FE-13 | Not started | — | — | Pending |
+| [FE-15](assignments/FE-15-people.md) | People | FE-14 | Not started | — | — | Pending |
+| [FE-16](assignments/FE-16-organization.md) | Organization | FE-15 | Not started | — | — | Pending |
+| [FE-17](assignments/FE-17-attendance-settings.md) | Attendance settings | FE-16 | Not started | — | — | Pending |
+| [FE-18](assignments/FE-18-workspace-configuration.md) | Workspace configuration | FE-17 | Not started | — | — | Pending |
+| [FE-19](assignments/FE-19-audit-and-account-security.md) | Audit and account security | FE-18 | Not started | — | — | Pending |
+| [FE-20](assignments/FE-20-tenant-onboarding.md) | Tenant onboarding | FE-19 | Not started | — | — | Pending |
+| [FE-21](assignments/FE-21-language-support.md) | Language support | FE-20 | Not started | — | — | Pending |
+| [FE-22](assignments/FE-22-responsive-and-accessibility-review.md) | Responsive and accessibility review | FE-21 | Not started | — | — | Pending |
+| [FE-23](assignments/FE-23-final-regression.md) | Final regression | FE-22 | Not started | — | — | Pending |
+
+States are Not started, In progress, Implemented, Verified, Blocked. Record the affected repository, SHA, run link, fixture or capture location, check totals and unresolved issues. For a docs-only baseline record the compared frontend SHA. Never include private tenant data. Keep the independent Phase 1 tracker unchanged.
