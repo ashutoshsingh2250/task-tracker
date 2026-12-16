@@ -19,7 +19,7 @@ Start at the first unfinished row. A verified dependency is sufficient for the n
 | [FE-12](assignments/FE-12-reports.md) | Reports | FE-11 | Verified | Frontend `553500d`. Root `035ff42`. [CI](https://github.com/ashutoshsingh2250/task-tracker-frontend/actions/runs/49882777052) | [FE-12](evidence/FE-12.md). Captures outside Git: `task-tracker-evidence/fe-12`. Reports e2e 4, full e2e 108 | Pending |
 | [FE-13](assignments/FE-13-notifications.md) | Notifications | FE-12 | Verified | Frontend `393265b`. Root `cc166a0`. [CI](https://github.com/ashutoshsingh2250/task-tracker-frontend/actions/runs/49885221237) | [FE-13](evidence/FE-13.md). Captures outside Git: `task-tracker-evidence/fe-13`. Notifications e2e 8, full e2e 112 | Pending |
 | [FE-14](assignments/FE-14-admin-navigation.md) | Admin navigation | FE-13 | Verified | Frontend `d4d621c`. Root `628d53f`. [CI](https://github.com/ashutoshsingh2250/task-tracker-frontend/actions/runs/49890215013) | [FE-14](evidence/FE-14.md). Captures outside Git: `task-tracker-evidence/fe-14`. Admin navigation e2e on desktop and phone, full e2e 114 | Pending |
-| [FE-15](assignments/FE-15-people.md) | People | FE-14 | Blocked | Frontend `4a06b73`, image syntax `1134bd0`. Root `572065e`. [CI](https://github.com/ashutoshsingh2250/task-tracker-frontend/actions/runs/49895465992) image job failed | [FE-15](evidence/FE-15.md). Captures outside Git: `task-tracker-evidence/fe-15`. People e2e 8, full e2e 116, unit 114. Docker Hub rejected the base image pull | Pending |
+| [FE-15](assignments/FE-15-people.md) | People | FE-14 | Verified | Frontend `8dc575a`. [CI](https://github.com/ashutoshsingh2250/task-tracker-frontend/actions/runs/49900465164) | [FE-15](evidence/FE-15.md). Captures outside Git: `task-tracker-evidence/fe-15`. People e2e 8, full e2e 116, unit 114 | Pending |
 | [FE-16](assignments/FE-16-organization.md) | Organization | FE-15 | Not started | — | — | Pending |
 | [FE-17](assignments/FE-17-attendance-settings.md) | Attendance settings | FE-16 | Not started | — | — | Pending |
 | [FE-18](assignments/FE-18-workspace-configuration.md) | Workspace configuration | FE-17 | Not started | — | — | Pending |
@@ -31,4 +31,4 @@ Start at the first unfinished row. A verified dependency is sufficient for the n
 
 States are Not started, In progress, Implemented, Verified, Blocked. Record the affected repository, SHA, run link, fixture or capture location, check totals and unresolved issues. For a docs-only baseline record the compared frontend SHA. Never include private tenant data. Keep the independent Phase 1 tracker unchanged.
 
-On 2026-12-16 the FE-00 baseline defects were corrected in frontend `6f08dfd` before FE-04. FE-15 is blocked on the frontend image publish job. FE-16 onward stays not started. See the decision log.
+On 2026-12-16 the FE-00 baseline defects were corrected in frontend `6f08dfd` before FE-04. FE-16 onward stays not started until each assignment begins. See the decision log.
