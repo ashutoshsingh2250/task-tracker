@@ -22,6 +22,13 @@ Format: date, decision, reason. Newest first within each section. Agents add ent
 
 ## Accepted
 
+**2026-12-17: Timesheet editing is inline on a wide screen and a sheet on a phone.**
+- Week navigation and the weekly total sit in one header with Submit week. Each day is one row: day, logged entry, worked minutes, state, and a text action. Confirm removal stays a danger button.
+- Below 640px the editor is the shared bottom sheet, rendered inside that day so the Minutes label stays with the row. Wider screens edit in the row. The sheet stays closed until the media query matches, so the first paint matches the server.
+- An overrun still names the logged and worked minutes and adds that the week can be submitted. Submit stays available while any entry is draft or rejected.
+- The personal week and Timesheets to review stay separate. Review still posts the selected Monday and does not add an approval note.
+- Reason: the timesheet assignment aligns the week and asks for inline editing on desktop and a focused sheet on phones. Frontend `eada921`.
+
 **2026-12-17: Leave opens on personal balances and confirms an adjustment before saving.**
 - My leave is the default. Reviews, Calendar, and Administration appear only for the grants that already allowed those actions. A pending request that has reached HR shows Manager approved, then Waiting for HR approval.
 - The team calendar shows the date with First half or Second half. It does not show the leave type or the reason.
