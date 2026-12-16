@@ -4,7 +4,7 @@ Start at the first unfinished row. A verified dependency is sufficient for the n
 
 | Guide | Assignment | Depends on | State | Commit and CI | Evidence | Owner review |
 |---|---|---|---|---|---|---|
-| [FE-00](assignments/FE-00-visual-baseline.md) | Visual baseline | None | Not started | — | — | Pending |
+| [FE-00](assignments/FE-00-visual-baseline.md) | Visual baseline | None | Implemented | Frontend `7e423d6`, no app commit. Root evidence commit pending CI | [FE-00](evidence/FE-00.md). Captures outside Git: `task-tracker-evidence/fe-00`. Smoke and app shell: 34 passed | Pending |
 | [FE-01](assignments/FE-01-brand-and-tokens.md) | Brand and tokens | FE-00 | Not started | — | — | Pending |
 | [FE-02](assignments/FE-02-shared-controls.md) | Shared controls | FE-01 | Not started | — | — | Pending |
 | [FE-03](assignments/FE-03-application-shell.md) | Application shell | FE-02 | Not started | — | — | Pending |
