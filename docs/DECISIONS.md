@@ -22,7 +22,11 @@ Format: date, decision, reason. Newest first within each section. Agents add ent
 
 ## Accepted
 
-**2026-12-16: Baseline defects were corrected before the remaining visual assignments.**
+**2026-12-16: Task editor keeps advanced fields in an open disclosure.**
+- Title, assignee, due date, and status stay outside the disclosure. Description, priority, start, and recurrence sit under More details, which starts open so those labels remain reachable without an extra click. A person can collapse it.
+- The parent open-subtask warning is appended to Changes saved when the change response includes `open-subtasks`. A response without that list still shows only Changes saved.
+- The create form is capped at 680px, the focused-form measure. Task detail keeps the conversation at three shares and the metadata column at two. These screens had no contextual edit drawer, so none was added.
+- Reason: the editor assignment groups advanced fields and keeps the existing create, recurrence, stale-update, subtask, mention, attachment, watcher, and restore journeys. Frontend `07f8e00`.
 - Sign-in shows the tenant slug and a decorative shift line. It does not invent a plant name or promotional headline. Primary actions, including sign-in, password reset, and MFA, use the shared indigo button.
 - The locale is a validated `task-tracker-locale` cookie (`en` or `hi`). With no cookie, Accept-Language selects Hindi when the first matching tag starts with `hi`, otherwise English. The account menu and the sign-in screen set the cookie and refresh. Tenant settings locale stays a workspace setting. The root layout is dynamic so that cookie can be read. Damaged Hindi values that were runs of question marks were replaced. Existing Hindi that already contained a real question mark was left in place.
 - An empty Today keeps one punch line and one shift line, and omits the empty plot. Phone tabs sit in the page column, so they no longer cover the task row. Task filters share one row of controls, and long titles wrap. The current timesheet week can move forward; an empty day uses a text button named Add entry. The calendar keeps the month agenda, groups the month controls, and highlights days that have tasks. Reports that need a start and end date wait until both are chosen.
