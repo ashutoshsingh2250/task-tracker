@@ -22,6 +22,14 @@ Format: date, decision, reason. Newest first within each section. Agents add ent
 
 ## Accepted
 
+**2026-12-17: Leave opens on personal balances and confirms an adjustment before saving.**
+- My leave is the default. Reviews, Calendar, and Administration appear only for the grants that already allowed those actions. A pending request that has reached HR shows Manager approved, then Waiting for HR approval.
+- The team calendar shows the date with First half or Second half. It does not show the leave type or the reason.
+- The directory and a person's balances keep the server cursor and load the next 100 entries on request.
+- Save adjustment shows the person, year, type, and signed change. Confirm adjustment sends that change once. A failure keeps the entered values. Switching person clears that notice. Success clears the days and note and refreshes personal, team, and Today balances.
+- Duplicate name, duplicate code, in-use, and last-active type conflicts stay separate messages.
+- Reason: the leave assignment separates those views and requires the adjustment preview. Frontend `cab73f3`.
+
 **2026-12-16: Task editor keeps advanced fields in an open disclosure.**
 - Title, assignee, due date, and status stay outside the disclosure. Description, priority, start, and recurrence sit under More details, which starts open so those labels remain reachable without an extra click. A person can collapse it.
 - The parent open-subtask warning is appended to Changes saved when the change response includes `open-subtasks`. A response without that list still shows only Changes saved.
