@@ -22,6 +22,12 @@ Format: date, decision, reason. Newest first within each section. Agents add ent
 
 ## Accepted
 
+**2026-12-17: Notifications group by local day and keep delivery preferences beside the inbox.**
+- The inbox keeps server order and groups consecutive items that share a local calendar day. Today and Yesterday use those labels. Other days use a medium date. Unread is a dot plus the word Unread. Mark as read stays only on unread items.
+- On a wide screen delivery preferences sit beside the inbox. Below that breakpoint they stay behind Delivery preferences. Email and push stay separate. Browser permission is requested only from Enable browser notifications. Unavailable, denied, and iOS guidance stay.
+- Delivery failures render only when the signed-in profile includes `settings:write`. A forbidden notification action uses the localized refusal. The sample notification preview is removed.
+- Reason: the notifications assignment groups the inbox and separates preferences and failure history. Frontend `393265b`.
+
 **2026-12-17: Reports share one toolbar and keep jobs below the table.**
 - Every report uses the same toolbar: the report, only the filters that report accepts, and CSV, XLSX, and PDF together. The selected window is shown under the toolbar. Below 640px those filters open in a sheet.
 - The table uses the server title, headings, and context. Numeric columns align to the end. Wide rows scroll inside the table region.
