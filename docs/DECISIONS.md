@@ -22,6 +22,13 @@ Format: date, decision, reason. Newest first within each section. Agents add ent
 
 ## Accepted
 
+**2026-12-17: Attendance settings keep the tenant policy and each site override apart.**
+- Tenant policy and the selected site's override are separate panels. The selected site stays named. An empty site override is labeled inherited from the tenant policy.
+- The geofence editor is the shared dialog. Map points and the coordinate fields stay equivalent. Radius stays between 20 and 5000 metres. Deactivation asks for confirmation, and the save action stays visible while the dialog scrolls.
+- On a wide screen, shift start, end, and unpaid break sit on one row, and the shift list shows the break. Invited people stay selectable. Holiday name, date, and scope sit on one row. Scope, paging, and removal stay.
+- Workspace branding stays on the existing settings form for FE-18. The accent value remains the object the pinned settings contract already sends.
+- Reason: the attendance settings assignment asks for grouped policy, a scrollable geofence editor, and aligned shift and holiday forms. Frontend `ffa8cbc`.
+
 **2026-12-17: Organization is one hierarchy with the editor beside the selected unit.**
 - Legal entities, sites, departments, and teams use native disclosure. A unit with children expands from the keyboard. Edit, add, and deactivate are named actions.
 - On a wide screen the editor sits beside the hierarchy. On a phone the parent trail, the children, and the editor stack, and the full tree stays hidden while a unit is selected.
