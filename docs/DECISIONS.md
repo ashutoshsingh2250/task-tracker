@@ -22,6 +22,14 @@ Format: date, decision, reason. Newest first within each section. Agents add ent
 
 ## Accepted
 
+**2026-12-16: Baseline defects were corrected before the remaining visual assignments.**
+- Sign-in shows the tenant slug and a decorative shift line. It does not invent a plant name or promotional headline. Primary actions, including sign-in, password reset, and MFA, use the shared indigo button.
+- The locale is a validated `task-tracker-locale` cookie (`en` or `hi`). With no cookie, Accept-Language selects Hindi when the first matching tag starts with `hi`, otherwise English. The account menu and the sign-in screen set the cookie and refresh. Tenant settings locale stays a workspace setting. The root layout is dynamic so that cookie can be read. Damaged Hindi values that were runs of question marks were replaced. Existing Hindi that already contained a real question mark was left in place.
+- An empty Today keeps one punch line and one shift line, and omits the empty plot. Phone tabs sit in the page column, so they no longer cover the task row. Task filters share one row of controls, and long titles wrap. The current timesheet week can move forward; an empty day uses a text button named Add entry. The calendar keeps the month agenda, groups the month controls, and highlights days that have tasks. Reports that need a start and end date wait until both are chosen.
+- Admin destinations are grouped, and empty groups are omitted. A forbidden settings load shows the existing configuration refusal. A forbidden team board or register says access does not include team attendance.
+- FE-04 through FE-21 stay Not started. This pass does not replace their visual assignments.
+- Reason: the FE-00 findings were still present after FE-03, and the owner asked for them to be fixed together. Frontend `6f08dfd`.
+
 **2026-12-16: The application shell uses a navy rail, phone tabs, and a tablet drawer.**
 - Work, Management, and Administration group the existing destinations. Team still requires attendance outside a self-only grant. Admin still requires one of the existing administration permissions. The header shows the signed-in name from `/api/v1/auth/me` because that payload has no workspace display name.
 - The rail is 248px from 1280px and 72px below that until an explicit choice is stored in `task-tracker-rail`. Phone widths under 640px keep Today, Tasks, Leave, and More. From 640px to 1023px the same destinations open in the shared drawer. Theme, security, and sign-out live in the account menu.

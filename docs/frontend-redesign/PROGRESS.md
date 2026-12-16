@@ -30,3 +30,5 @@ Start at the first unfinished row. A verified dependency is sufficient for the n
 | [FE-23](assignments/FE-23-final-regression.md) | Final regression | FE-22 | Not started | — | — | Pending |
 
 States are Not started, In progress, Implemented, Verified, Blocked. Record the affected repository, SHA, run link, fixture or capture location, check totals and unresolved issues. For a docs-only baseline record the compared frontend SHA. Never include private tenant data. Keep the independent Phase 1 tracker unchanged.
+
+On 2026-12-16 the FE-00 baseline defects were corrected in frontend `6f08dfd` before FE-04. Those assignments stay Not started. See the decision log.
