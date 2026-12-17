@@ -249,7 +249,7 @@ model Geofence {
   name      String
   centerLat Decimal  @db.Decimal(9, 6)
   centerLng Decimal  @db.Decimal(9, 6)
-  radiusM   Int      @default(100)
+  radiusM   Int      @default(500)
   active    Boolean  @default(true)
   createdAt DateTime @default(now()) @db.Timestamptz
   updatedAt DateTime @updatedAt @db.Timestamptz
@@ -550,7 +550,7 @@ Format `resource:action`. Examples: `users:read`, `users:write`, `attendance:rea
 3. **State check.** Check-in requires no open session. Check-out requires an open check-in. Otherwise return a Problem Details error with a clear message.
 4. **Duplicate guard.** Reject a second punch of the same type within 60 seconds (tenant setting).
 5. **Geofence evaluation.** Compute the Haversine distance from the user's position to each active geofence at the user's site. `withinGeofence = true` if the distance is at or below `radiusM`. Use the nearest fence for the `geofenceId`.
-6. **Accuracy.** If `accuracyM` exceeds the tenant threshold (default 100 m), add flag `LOW_ACCURACY`.
+6. **Accuracy.** If `accuracyM` exceeds the tenant threshold (default 500 m), add flag `LOW_ACCURACY`.
 7. **Outside-fence policy** (per tenant or per site):
    - `BLOCK`: reject.
    - `FLAG`: accept with flag `OUTSIDE_GEOFENCE`. Default for pilots.
@@ -812,7 +812,7 @@ SESSION_SECRET_FILE
 MFA_ENCRYPTION_KEY_FILE
 LOG_LEVEL
 GEO_OUTSIDE_FENCE_DEFAULT    # FLAG | BLOCK | ALLOW
-GEO_ACCURACY_THRESHOLD_M     # 100
+GEO_ACCURACY_THRESHOLD_M     # 500
 SMTP_HOST
 SMTP_PORT
 SMTP_FROM                    # sender address, for example no-reply@example.com
