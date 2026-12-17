@@ -47,7 +47,7 @@ The backend reads secrets from files named by `*_FILE` variables, never from the
 
 ## Reports and exports
 
-Reports use the `report-exports` BullMQ queue. Run both the API and worker for exports and scheduled email; the API records the export durably and enqueues its job. Configure `S3_ENDPOINT`, `S3_BUCKET`, and S3 credentials before expecting a `READY` export. `S3_PUBLIC_ENDPOINT` may be set when signed URLs need a client-visible endpoint. Download URLs expire after 15 minutes. The worker claims each scheduled report once per tenant-local date, including during overlapping sweeps.
+Reports use the `report-exports` BullMQ queue. Run both the API and worker for exports and scheduled email; the API records the export durably and enqueues its job. Configure `S3_ENDPOINT`, `S3_BUCKET`, and S3 credentials before expecting a `READY` export. `S3_PUBLIC_ENDPOINT` may be set when signed URLs need a client-visible endpoint. For local browser uploads, set it to `http://127.0.0.1:8333`; Compose allows the localhost frontend origins. The same storage settings enable attendance selfie uploads; a `503 selfie-storage-unavailable` means the API has no complete S3 configuration. Download URLs expire after 15 minutes. The worker claims each scheduled report once per tenant-local date, including during overlapping sweeps.
 
 If Redis is unavailable, queued exports remain durable and can be retried after recovery. Failed exports record only a safe error class. Check `report_exports` and `report_schedules` rows plus worker logs when investigating a failed or delayed report.
 

@@ -51,6 +51,8 @@ services:
       - -dir=/data
       - -s3
       - -s3.port=8333
+      # Allow direct browser uploads from the local frontend origins.
+      - -s3.allowedOrigins=http://localhost:3000,http://127.0.0.1:3000
       - -master.volumeSizeLimitMB=1024
       # Buffer caps; each defaults to unlimited, which lets memory grow with upload concurrency.
       - -s3.concurrentUploadLimitMB=128
