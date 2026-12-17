@@ -359,7 +359,7 @@ Deliverable 13 provides seven fixed standard reports. Inline reads require `repo
 |---|---|---|---|
 | `GET /reports/catalog` | `reports:read` | 200 `{ types }` | Lists `attendance-register`, `late-early`, `overtime`, `leave-balances`, `task-completion`, `overdue-tasks`, and `timesheet-utilization`. |
 | `GET /reports/types/:type` | `reports:read` | 200 report view | Fixed headers and rows. Date windows are at most 366 days; invalid or unknown parameters are 400. |
-| `GET /reports/today` | `attendance:read` | 200 Today response | Caller’s own punch state, scoped due tasks and leave balances, and in-scope unreviewed flagged-punch count excluding the caller. `Cache-Control: no-store`; no punch location, selfie or device details. |
+| `GET /reports/today` | `attendance:read` | 200 Today response | Caller’s own punch state, effective `accuracyThresholdM` for the caller’s assigned site (tenant policy if unassigned), scoped due tasks and leave balances, and in-scope unreviewed flagged-punch count excluding the caller. `Cache-Control: no-store`; no punch location, selfie or device details. |
 | `GET /reports/exports` | `reports:export` | 200 export list | Lists only exports requested by the caller. |
 | `POST /reports/exports` | `reports:export` | 201 `{ id, status: QUEUED }` | `{ type, format, params? }`, where `format` is `CSV`, `XLSX` or `PDF`. |
 | `GET /reports/exports/:exportId` | `reports:export` | 200 export status | A `READY` response contains a signed download URL valid for 15 minutes; another caller receives 404. `Cache-Control: no-store`. |
