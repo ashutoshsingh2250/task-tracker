@@ -36,7 +36,7 @@ This is a loopback operator contract, not a public tenant API. The frontend oper
 |---|---|---|---|
 | `POST /login` | public | 200 `{ mfaRequired }`, sets the cookie | Every failure is 401 `invalid-credentials`. |
 | `POST /logout` | any, including MFA pending | 204, clears the cookie | |
-| `GET /session` | verified | 200 `{ userId, tenantId, sessionId }` | |
+| `GET /session` | verified | 200 `{ userId, tenantId, sessionId, hasAttendanceConsent }` | `hasAttendanceConsent` is false until the user accepts attendance location consent. |
 | `POST /password-reset/request` | public | 202, empty | Same response whether the account exists or not. |
 | `POST /password-reset/confirm` | public | 204 | Every wrong or expired code is 400 `invalid-otp`. Revokes all sessions. |
 | `POST /consent` | verified | 204 | Records `consentVersion` and `consentAt`. |
