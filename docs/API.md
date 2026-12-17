@@ -43,7 +43,7 @@ This is a loopback operator contract, not a public tenant API. The frontend oper
 | `POST /mfa/enroll` | verified | 200 `{ secret, otpauthUri }` | 409 `mfa-state` if MFA is already on. |
 | `POST /mfa/confirm` | verified | 200 `{ recoveryCodes }` | Recovery codes are shown only here. |
 | `POST /mfa/verify` | MFA pending | 204 | Exactly one of `code` or `recoveryCode`. |
-| `GET /me` | verified | 200 `{ userId, tenantId, name, email, permissions, grants }` | For UI hints only. `grants` lists each role with its scope and permissions. |
+| `GET /me` | verified | 200 `{ userId, tenantId, tenantName, name, email, permissions, grants }` | Includes the tenant display name for authenticated workspace chrome. Permissions and grants are for UI hints only; the server checks every request. |
 
 A session from a password login of a user with MFA is "MFA pending" until `/mfa/verify` succeeds. Every other route then returns 403 `mfa-required`. Other error codes: 401 `unauthenticated`, 400 `invalid-mfa-code`, 400 `validation-failed`.
 

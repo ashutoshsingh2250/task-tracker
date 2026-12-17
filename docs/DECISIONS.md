@@ -101,8 +101,8 @@ Format: date, decision, reason. Newest first within each section. Agents add ent
 - Reason: the FE-00 findings were still present after FE-03, and the owner asked for them to be fixed together. Frontend `6f08dfd`.
 
 **2026-12-16: The application shell uses a navy rail, phone tabs, and a tablet drawer.**
-- Work, Management, and Administration group the existing destinations. Team still requires attendance outside a self-only grant. Admin still requires one of the existing administration permissions. The header shows the signed-in name from `/api/v1/auth/me` because that payload has no workspace display name.
-- The rail is 248px from 1280px and 72px below that until an explicit choice is stored in `task-tracker-rail`. Phone widths under 640px keep Today, Tasks, Leave, and More. From 640px to 1023px the same destinations open in the shared drawer. Theme, security, and sign-out live in the account menu.
+- Work, Management, and Administration group the existing destinations. Team still requires attendance outside a self-only grant. Admin still requires one of the existing administration permissions. The header shows the tenant display name and signed-in name from `/api/v1/auth/me`; tenant name is available to every authenticated role without requiring administrative settings permission.
+- The rail is 248px from 1280px and 72px below that until an explicit choice is stored in `task-tracker-rail`. Phone widths under 640px keep Today, Tasks, Leave, and More. From 640px to 1023px the same destinations open in the shared drawer. Language and theme are direct header controls; account security and sign-out are in the aligned account menu.
 - Gutters are 16px under 640px, 24px from 640px to 1279px, and 32px from 1280px. The rail toggle uses the existing lucide-react icons.
 - Reason: the layout rules define those widths, and FE-02 left the shell on a light surface.
 
