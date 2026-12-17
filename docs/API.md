@@ -112,7 +112,7 @@ All routes need a verified session. Reads need `org:read` and show only what is 
 |---|---|---|---|
 | `GET /sites/:siteId/geofences` | `org:read` covering the site | 200 page | Ordered by name. `?active=true\|false`. |
 | `GET /sites/:siteId/geofences/:geofenceId` | `org:read` covering the site | 200 geofence | `{ id, siteId, name, center: { lat, lng }, radiusM, active, createdAt, updatedAt }`. |
-| `POST /sites/:siteId/geofences` | `geofences:write` covering the site | 201 geofence | `{ name, center: { lat, lng }, radiusM? }`. Latitude -90 to 90, longitude -180 to 180 (rounded to 6 decimals), radius 20 to 5000 m (default 100). At most 20 active per site (409 `geofence-limit-reached` with `limit`). |
+| `POST /sites/:siteId/geofences` | `geofences:write` covering the site | 201 geofence | `{ name, center: { lat, lng }, radiusM? }`. Latitude -90 to 90, longitude -180 to 180 (rounded to 6 decimals), radius 20 to 5000 m (default 500). At most 20 active per site (409 `geofence-limit-reached` with `limit`). |
 | `PATCH /sites/:siteId/geofences/:geofenceId` | as for POST | 200 geofence | Any of `name`, `center`, `radiusM`. 409 `geofence-inactive` for a deactivated one. |
 | `DELETE /sites/:siteId/geofences/:geofenceId` | as for POST | 204 | Deactivates. 409 `last-geofence-required` for the site's last active geofence while its effective policy is `BLOCK`; 409 `geofence-inactive` if already deactivated. |
 
