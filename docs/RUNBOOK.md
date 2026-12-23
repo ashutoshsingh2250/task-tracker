@@ -56,3 +56,9 @@ If Redis is unavailable, queued exports remain durable and can be retried after 
 Email and Web Push notifications are delivered by the backend worker. Start both the API and worker; notification rows are persisted first and the worker retries external delivery with exponential backoff (five attempts). A periodic recovery sweep requeues pending or failed rows if Redis was unavailable during dispatch. The tenant admin can inspect recent failures at `GET /api/v1/notifications/admin/failures` with `settings:write`; the report includes only a safe error class and attempt count. Check worker logs and the SMTP provider/Mailpit before changing user preferences or retrying an event.
 
 Web Push is optional. Configure all three variables or none: `WEB_PUSH_VAPID_PUBLIC_KEY`, `WEB_PUSH_VAPID_PRIVATE_KEY_FILE`, and `WEB_PUSH_VAPID_SUBJECT`. Keep the private key in a secret file, not an environment value. Without the complete configuration, push is disabled while in-app and email remain available. Endpoints returning 404 or 410 are removed automatically; users can register a new subscription from an authenticated client after Push is configured.
+
+## PWA checks
+
+Build the frontend with `npm run build`. In PowerShell set `$env:PWA_PRODUCTION='1'` and `$env:PLAYWRIGHT_PORT='3187'` in a fresh shell, then run `npm run test:e2e -- pwa.spec.ts attendance-offline.spec.ts punch-sync.spec.ts` on an unused port. Check worker control, manifest icons, Chromium installability, offline Today navigation and reconnect. The browser tests use mocked API responses. For a pilot, repeat on HTTPS with a test account and check the attendance register for exactly one record per punch.
+
+If changes are waiting, reconnect and open Today under the original account. Check the server result before retrying. Clearing browser storage removes unsent edits and punches. Close all tabs and installed windows to activate a waiting worker.

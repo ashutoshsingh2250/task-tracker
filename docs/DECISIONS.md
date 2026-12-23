@@ -2,6 +2,10 @@
 
 Format: date, decision, reason. Newest first within each section. Agents add entries here instead of changing the spec.
 
+## Task 16 implementation decisions
+
+**2026-12-23** Offer installation after a successful punch or task change. Dismissal lasts for the tab session. Cache the public Today fallback and versioned assets only, so protected HTML and API data stay out of the shared worker cache. Store the last attendance state separately and scope queued writes by tenant and user. Recheck the signed-in identity before sending pending changes. Keep the original task version so a newer edit triggers review.
+
 ## Proposed (awaiting owner approval)
 
 **2026-12-06: Code formatting: by hand, no formatter (proposed).**

@@ -290,6 +290,8 @@ The board, the register, and the queue never return coordinates, device ids, or 
 
 ## Tasks (`/api/v1`)
 
+Offline PATCH and move requests may send a UUID in `Idempotency-Key`. Retry the same body, including the original version, under the same account. A matching retry returns the currently visible task without repeating activities or notifications. Keys are scoped to the tenant, actor, task and operation. Use a new key for a different edit.
+
 Core tasks, statuses, Kanban ordering, watchers, activity, comments, attachments, recurrence, and overdue reminders (steps 9a–9c). Design and choices are in `docs/DECISIONS.md`, "Tasks core (deliverable 9a)", "Kanban ordering (deliverable 9a)", and "Recurrence and overdue reminders (deliverable 9c)". Every route needs a verified session. Task writes do not depend on Redis; recurrence and reminder delivery run in the worker every 15 minutes.
 
 | Method and path | Permission | Success | Notes |
