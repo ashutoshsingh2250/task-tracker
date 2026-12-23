@@ -30,6 +30,9 @@ Format: date, decision, reason. Newest first within each section. Agents add ent
 
 ## Accepted
 
+- 2026-12-24 - Today uses the tenant calendar day and server snapshot so later deadlines, overdue work and starts are visible regardless of the device clock. Deadlines take precedence over starts to avoid duplicate rows. Keep the existing attendance scope.
+- 2026-12-24 - Group only the loaded, filtered Tasks list by recurrence source ID, using the master ID for the first occurrence. Show a loaded count while another page exists. Keep the calendar and board at occurrence level so dates and status changes remain independent.
+
 - 2026-12-23 - Keep the Handoff desk registers visible while users complete short actions in dialogs on desktop and mobile. This preserves the selected week, report, or queue and gives the records more space. Use the same interaction for notification preferences so opening the inbox always leads with messages.
 
 **2026-12-23 - Keep the current workspace behind task and shift dialogs.**
