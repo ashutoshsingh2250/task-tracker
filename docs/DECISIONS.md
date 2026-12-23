@@ -30,6 +30,8 @@ Format: date, decision, reason. Newest first within each section. Agents add ent
 
 ## Accepted
 
+- 2026-12-24 - Today uses the Tasks board's active statuses in position order, including empty columns. Match tasks by status ID so custom statuses in the same category remain distinct. Keep the Today time window, flag overdue cards in their columns and keep Shift ruler as the alternate view. Show a fallback for unavailable statuses so a failed lookup cannot hide assigned work.
+
 - 2026-12-24 - Keep the selected Today layout when all deadlines are tomorrow or later. Handoff desk places starts in their status lanes with a start time label. Shift ruler marks in-shift starts and groups them separately from deadlines. Refresh stale Today data when returning to the tab so new assignments can appear without a hard refresh.
 
 - 2026-12-24 - Show sorting only in List. Board follows manual column order and its API rejects the list sort parameter. Preserve the selected list sort when switching layouts.
