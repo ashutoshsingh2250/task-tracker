@@ -30,7 +30,7 @@ Format: date, decision, reason. Newest first within each section. Agents add ent
 
 ## Accepted
 
-- 2026-12-24 - Use one shared sidebar for signed-in destinations. Desktop remembers the expanded or compact view. Below 1024px a left drawer replaces the phone tabs and tablet menu, with keyboard dismissal and focus restoration. The header pairs the logo with the workspace name. Authentication pages use the workspace slug available before sign-in.
+- 2026-12-24 - Use one shared sidebar for signed-in destinations. Desktop remembers the expanded or compact view. Below 1024px a left drawer replaces the phone tabs and tablet menu, with keyboard dismissal and focus restoration. The logo and workspace name appear in the open sidebar or drawer and move to the header when navigation is collapsed. Authentication pages use the workspace slug available before sign-in.
 
 - 2026-12-24 - Today uses the Tasks board's active statuses in position order, including empty columns. Match tasks by status ID so custom statuses in the same category remain distinct. Keep the Today time window, flag overdue cards in their columns and keep Shift ruler as the alternate view. Show a fallback for unavailable statuses so a failed lookup cannot hide assigned work.
 
