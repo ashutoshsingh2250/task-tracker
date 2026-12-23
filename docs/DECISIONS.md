@@ -30,6 +30,8 @@ Format: date, decision, reason. Newest first within each section. Agents add ent
 
 ## Accepted
 
+- 2026-12-24 - Use the approved Today content width on every signed-in route. Keep one shared frame at 92% of the space after navigation, capped at 1320px, with 16px gutters on narrow screens. Use whitespace, date columns and shaded controls to group records. Preserve individual task status markers and attendance warnings. Page actions stay near their titles or their report filters and continue opening dialogs.
+
 - 2026-12-24 - Use one shared sidebar for signed-in destinations. Desktop remembers the expanded or compact view. Below 1024px a left drawer replaces the phone tabs and tablet menu, with keyboard dismissal and focus restoration. The logo and workspace name appear in the open sidebar or drawer and move to the header when navigation is collapsed. Authentication pages use the workspace slug available before sign-in.
 
 - 2026-12-24 - Today uses the Tasks board's active statuses in position order, including empty columns. Match tasks by status ID so custom statuses in the same category remain distinct. Keep the Today time window, flag overdue cards in their columns and keep Shift ruler as the alternate view. Show a fallback for unavailable statuses so a failed lookup cannot hide assigned work.
