@@ -30,6 +30,11 @@ Format: date, decision, reason. Newest first within each section. Agents add ent
 
 ## Accepted
 
+**2026-12-23 - Keep the current workspace behind task and shift dialogs.**
+- The approved prototype opens task creation, details and attendance in place. Preserve the originating search, layout and keyboard focus. Keep task URLs for direct links and opening a separate tab.
+- Keep assignment, deadlines, recurrence, subtasks, files and history available through disclosures. Never copy a sample deadline or reviewer into a real task. Today uses real priorities and assignment data for the handoff slips.
+- The shift button opens the existing confirmation slider. Location, consent, offline queue, accuracy review and camera behavior remain part of the punch flow.
+
 **2026-12-23 - Task views follow the approved Handoff desk design.**
 - Keep configurable status columns and explicit keyboard moves on the board. On phones a direct column picker complements previous and next controls so long workflows take fewer taps.
 - The phone calendar leads with the agenda to expose work immediately. Select a marked date to narrow the agenda or return to all dates. Counts reflect loaded pages and update as more tasks are loaded. Keep server month bounds and chronological ordering.
