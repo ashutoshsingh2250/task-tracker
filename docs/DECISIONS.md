@@ -30,6 +30,11 @@ Format: date, decision, reason. Newest first within each section. Agents add ent
 
 ## Accepted
 
+**2026-12-23 - Today uses Handoff desk and Shift ruler.**
+- The owner selected Handoff desk as the default, with Shift ruler as an alternate layout. Store only the layout choice locally per tenant and user so a shared device keeps preferences separate.
+- Today supplies the due task IDs. Join these to paginated personal task summaries to get real workflow categories and versions without changing the API pin. Keep unmatched work visible with its status unavailable. Never infer a reviewer.
+- Plot deadlines against the scheduled shift in its timezone and mark the server snapshot time. Keep outside-shift deadlines in the list. On phones put the detailed attendance timeline below work to keep checkout and the first assignment accessible.
+
 **2026-12-17: Attendance settings keep the tenant policy and each site override apart.**
 - Tenant policy and the selected site's override are separate panels. The selected site stays named. An empty site override is labeled inherited from the tenant policy.
 - The geofence editor is the shared dialog. Map points and the coordinate fields stay equivalent. Radius stays between 20 and 5000 metres. Deactivation asks for confirmation, and the save action stays visible while the dialog scrolls.
