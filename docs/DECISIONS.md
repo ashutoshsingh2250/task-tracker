@@ -2,6 +2,10 @@
 
 Format: date, decision, reason. Newest first within each section. Agents add entries here instead of changing the spec.
 
+## Task 17 implementation decisions
+
+**2026-12-23** Keep the existing language cookie as the explicit browser preference. Otherwise choose the highest weighted supported English or Hindi tag, including regional variants, with header order breaking ties and English as the default. This keeps login and workspace navigation consistent on one device. Use the English catalog for the static installation manifest and the active locale for page metadata. Keep API enum values stable and translate their labels.
+
 ## Task 16 implementation decisions
 
 **2026-12-23** Offer installation after a successful punch or task change. Dismissal lasts for the tab session. Cache the public Today fallback and versioned assets only, so protected HTML and API data stay out of the shared worker cache. Store the last attendance state separately and scope queued writes by tenant and user. Recheck the signed-in identity before sending pending changes. Keep the original task version so a newer edit triggers review.
