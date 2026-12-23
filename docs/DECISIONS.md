@@ -30,6 +30,8 @@ Format: date, decision, reason. Newest first within each section. Agents add ent
 
 ## Accepted
 
+- 2026-12-24 - Show sorting only in List. Board follows manual column order and its API rejects the list sort parameter. Preserve the selected list sort when switching layouts.
+
 - 2026-12-24 - Today uses the tenant calendar day and server snapshot so later deadlines, overdue work and starts are visible regardless of the device clock. Deadlines take precedence over starts to avoid duplicate rows. Keep the existing attendance scope.
 - 2026-12-24 - Group only the loaded, filtered Tasks list by recurrence source ID, using the master ID for the first occurrence. Show a loaded count while another page exists. Keep the calendar and board at occurrence level so dates and status changes remain independent.
 
