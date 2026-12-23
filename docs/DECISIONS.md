@@ -30,6 +30,8 @@ Format: date, decision, reason. Newest first within each section. Agents add ent
 
 ## Accepted
 
+- 2026-12-23 - Keep the Handoff desk registers visible while users complete short actions in dialogs on desktop and mobile. This preserves the selected week, report, or queue and gives the records more space. Use the same interaction for notification preferences so opening the inbox always leads with messages.
+
 **2026-12-23 - Keep the current workspace behind task and shift dialogs.**
 - The approved prototype opens task creation, details and attendance in place. Preserve the originating search, layout and keyboard focus. Keep task URLs for direct links and opening a separate tab.
 - Keep assignment, deadlines, recurrence, subtasks, files and history available through disclosures. Never copy a sample deadline or reviewer into a real task. Today uses real priorities and assignment data for the handoff slips.
