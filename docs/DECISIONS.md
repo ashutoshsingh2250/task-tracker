@@ -30,6 +30,11 @@ Format: date, decision, reason. Newest first within each section. Agents add ent
 
 ## Accepted
 
+**2026-12-23 - Task views follow the approved Handoff desk design.**
+- Keep configurable status columns and explicit keyboard moves on the board. On phones a direct column picker complements previous and next controls so long workflows take fewer taps.
+- The phone calendar leads with the agenda to expose work immediately. Select a marked date to narrow the agenda or return to all dates. Counts reflect loaded pages and update as more tasks are loaded. Keep server month bounds and chronological ordering.
+- Separate assignment from instructions on creation. Put instructions and subtasks first in detail, with collaboration alongside on desktop. Keep a single return action to avoid competing with duplicate breadcrumbs.
+
 **2026-12-23 - Today uses Handoff desk and Shift ruler.**
 - The owner selected Handoff desk as the default, with Shift ruler as an alternate layout. Store only the layout choice locally per tenant and user so a shared device keeps preferences separate.
 - Today supplies the due task IDs. Join these to paginated personal task summaries to get real workflow categories and versions without changing the API pin. Keep unmatched work visible with its status unavailable. Never infer a reviewer.
