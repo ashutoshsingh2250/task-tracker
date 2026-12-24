@@ -362,7 +362,7 @@ Deliverable 13 provides seven fixed standard reports. Inline reads require `repo
 | Method and path | Permission | Success | Notes |
 |---|---|---|---|
 | `GET /reports/catalog` | `reports:read` | 200 `{ types }` | Lists `attendance-register`, `late-early`, `overtime`, `leave-balances`, `task-completion`, `overdue-tasks`, and `timesheet-utilization`. |
-| `GET /reports/types/:type` | `reports:read` | 200 report view | Fixed headers and rows. Date windows are at most 366 days; invalid or unknown parameters are 400. |
+| `GET /reports/types/:type` | `reports:read` | 200 report view | Fixed headers and rows. Overdue tasks and timesheet utilization include optional `taskIds` aligned with the current page of rows. A null entry means no linked task. Task detail access still requires `tasks:read` within scope. Date windows are at most 366 days; invalid or unknown parameters are 400. |
 | `GET /reports/today` | `attendance:read` | 200 Today response | Includes caller's own day summary and authoritative `punchSession`, plus effective `accuracyThresholdM` for the caller's assigned site (tenant policy if unassigned), scoped open tasks and leave balances, and in-scope unreviewed flagged-punch count excluding the caller. `Cache-Control: no-store`; no punch location, selfie or device details. |
 | `GET /reports/exports` | `reports:export` | 200 export list | Lists only exports requested by the caller. |
 | `POST /reports/exports` | `reports:export` | 201 `{ id, status: QUEUED }` | `{ type, format, params? }`, where `format` is `CSV`, `XLSX` or `PDF`. |
