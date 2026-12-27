@@ -6,6 +6,10 @@ Format: date, decision, reason. Newest first within each section. Agents add ent
 
 **2026-12-27** The owner reduced the Phase 1 setup minimum from ten users to one active user so a sole Tenant Admin can finish onboarding. The admin and their own active shift assignment count. This supersedes the ten-user criterion in PROJECT_SPEC.md Section 14 and the earlier setup decision.
 
+## Timezone selection
+
+**2026-12-28** Default new timezone selections to Asia/Kolkata regardless of browser timezone. Keep existing saved values, including aliases and inherited employee site timezones, so unrelated edits do not change attendance dates. Offer UTC and the browser's IANA list. Show pointer cursors on enabled buttons, links and selects.
+
 ## Flexible shifts
 
 **2026-12-28** The ECR mirror rejected two frontend image builds with HTTP 429. Use Docker Hub with the exact same Node manifest digest as ECR for both frontend stages.
