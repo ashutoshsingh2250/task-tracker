@@ -6,6 +6,14 @@ Format: date, decision, reason. Newest first within each section. Agents add ent
 
 **2026-12-27** The owner reduced the Phase 1 setup minimum from ten users to one active user so a sole Tenant Admin can finish onboarding. The admin and their own active shift assignment count. This supersedes the ten-user criterion in PROJECT_SPEC.md Section 14 and the earlier setup decision.
 
+## Task 18 deployment decisions
+
+**2026-12-27** Pin both GHCR images by full commit in the root release. Keep the existing non-root Node images read-only in Compose with ephemeral caches. Bundle Serwist in the build stage because the standalone server lacks the on-demand compiler. Include the schema, migrations and Prisma configuration in the backend image for an explicit operations-only command. Reserve the database owner URL for that service. Use a second TLS hostname for signed path-style object requests so the storage container stays private. Keep the application and API on one origin. Rotate filtered Caddy JSON logs through Docker.
+
+Nightly date directories store a complete bucket copy and an age-encrypted database dump on a dedicated encrypted rclone remote. An upload counts toward retention only after verification. This costs more storage than a mirror and preserves older objects across accidental deletion. Restore requires a separate project and empty targets.
+
+Release verification exposed a leave test crossing its annual balance boundary and unstable task-completion aggregation when paging. Move the fake clock before creating fixtures near year end and order task groups by the same assignee ID as the people page.
+
 ## Task 17 implementation decisions
 
 **2026-12-23** Keep the existing language cookie as the explicit browser preference. Otherwise choose the highest weighted supported English or Hindi tag, including regional variants, with header order breaking ties and English as the default. This keeps login and workspace navigation consistent on one device. Use the English catalog for the static installation manifest and the active locale for page metadata. Keep API enum values stable and translate their labels.
@@ -851,7 +859,7 @@ Recorded 2026-12-02 at scaffold time (Phase 1, step 1). The full exact list is i
 - Noto Sans Devanagari: loaded and self-hosted through `next/font/google`, version managed by Next.js 16.4.6
 - PostgreSQL image: `postgres:16.16-bookworm`
 - Redis image: `redis:7.4.12-alpine`
-- Caddy image: not yet pinned (deliverable 18)
+- Caddy image: `caddy:2.10.2-alpine` (deliverable 18)
 - Object storage image: `chrislusf/seaweedfs:4.56` (SeaweedFS, Apache-2.0)
 
 **2026-12-09: Reports and exports (deliverable 13, backend).**

@@ -1,0 +1,12 @@
+\set ON_ERROR_STOP on
+\getenv owner_password OWNER_DB_PASSWORD
+\getenv app_password APP_DB_PASSWORD
+CREATE ROLE tasktracker_owner LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD :'owner_password';
+CREATE ROLE app_user LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD :'app_password';
+CREATE DATABASE tasktracker OWNER tasktracker_owner;
+REVOKE ALL ON DATABASE tasktracker FROM PUBLIC;
+GRANT CONNECT, TEMPORARY ON DATABASE tasktracker TO app_user;
+\connect tasktracker
+ALTER SCHEMA public OWNER TO tasktracker_owner;
+REVOKE ALL ON SCHEMA public FROM PUBLIC;
+GRANT USAGE ON SCHEMA public TO app_user;

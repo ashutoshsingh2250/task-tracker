@@ -38,6 +38,13 @@ jobs:
           S3_ACCESS_KEY: placeholder
           S3_SECRET_KEY: placeholder
         run: docker compose -f infra/docker-compose.yml config --quiet
+      - name: Validate production routing and rehearse encrypted recovery
+        run: |
+          docker run --rm -e APP_HOST=app.example.com -e FILES_HOST=files.example.com \
+            -v "$PWD/infra/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.10.2-alpine caddy validate --config /etc/caddy/Caddyfile
+          sudo apt-get update -qq
+          sudo apt-get install -y age rclone
+          bash infra/test-recovery.sh
 
   secret-scan:
     name: Secret scan

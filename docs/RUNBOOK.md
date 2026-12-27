@@ -1,6 +1,62 @@
 # Runbook
 
-Deploy, migrations, backup, restore, and incident steps come with deliverable 18 (`PROJECT_SPEC.md` Sections 13 and 14). This file currently covers secrets, account operations (deliverable 4), tenants and roles (deliverable 5), timesheets (deliverable 11), and notifications (deliverable 12).
+## Pilot and production deployment
+
+Use a clean Linux checkout at `/opt/task-tracker` with Docker Engine, Compose v2 or newer, bash, Python 3, age, rclone and flock. Build on CI only. Record the root commit and the two full image revisions from `infra/docker-compose.prod.yml`. Check all three main workflows before releasing. Authenticate to GHCR with read-only access if necessary.
+
+1. Confirm the host location, owner IP and recovery console access. Test a second key-based SSH session before disabling password and root login. Restrict port 22 to the owner IP, allow TCP 80 and 443, enable fail2ban, automatic security updates and 2 GB swap. Check available memory against the Compose limits and reserve space for backups. Check IPv4 and IPv6 firewall exposure after every change. Only Caddy publishes ports.
+2. Point two separate DNS names at the host. Use a dedicated storage origin with no shared cookies. Copy `infra/prod.env.example` to `/etc/task-tracker/prod.env` (0600). Use hostnames without URL schemes and independent random hex passwords of at least 32 bytes each. Configure authenticated SMTP, a VAPID public key and a mailto subject. Never source this file into an interactive shell or print the expanded Compose configuration.
+3. Under `CONFIG_DIR/app`, mount single-value files `session` (at least 32 random bytes encoded as hex), `mfa` (32 random bytes encoded as base64), `smtp-user`, `smtp-pass`, `vapid` (matching private key), `access` and `secret` (S3 credentials). Allow read access for container UID 1000 only and protect the parent directory. Escrow the MFA key separately or restored accounts may lose access.
+4. Create `CONFIG_DIR/identities.json` for SeaweedFS. Use an `identities` array with named entries, a `credentials` array of `accessKey` and `secretKey` pairs, and `actions`. Use a provisioning identity for bucket creation, a separate app identity with Read, Write and List scoped to tasktracker, and a separate read-only backup identity. No anonymous identity. Ensure the container can read this file. Keep secrets out of Git and logs.
+
+From the checkout run the following in a dedicated deployment shell. Keep these Compose settings for all operations, including cron. The database initialization script creates roles only on an empty volume. Password changes on an existing cluster require corresponding role changes.
+
+```bash
+cd /opt/task-tracker
+export COMPOSE_FILE="$PWD/infra/docker-compose.prod.yml"
+export COMPOSE_ENV_FILES=/etc/task-tracker/prod.env
+docker compose --profile operations config --quiet
+docker compose --profile operations pull
+docker compose up -d --wait db redis s3
+docker compose run --rm migrate
+docker compose up -d --wait backend worker frontend caddy
+docker compose ps
+```
+
+Stop at the first failure. Before admitting users, use a path-style rclone S3 remote named `pilot` with the provisioning identity, region us-east-1 and endpoint https://FILES_HOST. Run `rclone mkdir pilot:tasktracker`. Verify unsigned reads fail and signed uploads and downloads work from the app origin. Remove provisioning access after bootstrap. Check HTTPS, the API document at `/api/v1/openapi.json`, service worker at `/serwist/sw.js`, SMTP delivery, and worker processing. A Redis connection alone does not prove job delivery.
+
+For the approved pilot, run `docker compose run --rm migrate npm run tenant:create -- --name "Demo" --slug demo --timezone Asia/Kolkata --admin-email "$DEMO_EMAIL" --admin-name "Demo Admin"` once. Use an approved test inbox. Follow the invitation and configure a site, active geofence, shift and the admin's own assignment. Confirm one-user setup, both languages and the PWA checks below. Keep an evidence log without personal data.
+
+## Nightly backups and recovery
+
+Configure root-only rclone remotes. Set `BUCKET=pilot:tasktracker` with a read-only storage credential and `ARCHIVE` to a dedicated, pre-created directory on another provider through an encrypted rclone crypt remote. Escrow its keys and the age private identity offline. Keep only `AGE_RECIPIENT` (the public key) on the host. Store those three environment assignments, the two Compose settings above (absolute paths) and `RCLONE_CONFIG` in a protected environment file for the scheduler. Set host time to site time. Example root crontab for a trusted shell-format file at mode 0600
+
+```cron
+0 2 * * * cd /opt/task-tracker && ( set -a && . /etc/task-tracker/backup.env && flock -n /run/lock/task-tracker.lock bash infra/backup.sh )
+```
+
+Monitor exit status and the age of the newest complete snapshot. Alert on failure or a gap of 24 hours. Each date contains an age-encrypted custom database dump, a full bucket copy verified by downloading and comparing content, and a completion marker with the dump checksum. Budget for full transfers and storage. Keep the newest snapshots in seven daily, four weekly and three monthly periods. Incomplete directories are excluded from pruning. Investigate before moving a partial directory aside and retrying. Avoid simultaneous uploads during the copy. Back up before each upgrade. Do not reuse a completed date directory.
+
+Monthly, use an isolated clean recovery host with adequate encrypted temporary storage and no live email delivery. Set the same Compose variables, `COMPOSE_PROJECT_NAME=task-tracker-restore`, the original `ARCHIVE`, a fresh empty writable recovery `BUCKET`, and `AGE_IDENTITY` pointing at the offline key file. Export all variables. Use the snapshot's app revisions and MFA key.
+
+```bash
+docker compose up -d --wait db redis s3
+# Provision the isolated target bucket first. Never point BUCKET at the live remote.
+bash infra/restore.sh YYYY-MM-DD
+docker compose up -d --wait backend worker frontend
+```
+
+Verify migrations, role grants, forced RLS, tenant isolation, object downloads and a test login. Reconcile missing queue work and review audit records before cutover. Do not replay notifications blindly. Record date, snapshot, duration, verification and operator in the drill log. Target recovery within four hours and at most 24 hours of lost data. Unmount the private key and dispose of the isolated environment after review.
+
+**Drill log**
+
+2026-12-27 — Local disposable Compose projects. Verified synthetic data, ownership, grants, forced RLS, retention and rejection of a second restore into a populated target. A separate encrypted drill restored the application schema onto fresh PostgreSQL and SeaweedFS volumes with 27 migrations, 40 forced-RLS tables and one matching test object. Provisioning then created a demo tenant with one user. The archive was local. Full off-host pilot recovery and timing remain open.
+
+## Upgrade, rollback and incidents
+
+Record the prior root revision and image SHAs. Verify a recent recovery point, pull the new pins and run the explicit migration step above before updating app services. Never run migrations on service startup. If migration fails, hold the rollout, inspect migration status and preserve evidence. Do not mark failed migrations resolved without reconciling database state. For an application failure with a compatible schema, check out the prior root release in a clean deployment directory using the same project name, pull and recreate frontend, backend and worker. Never remove live volumes or reverse a migration in place.
+
+For suspected compromise or corruption, restrict ingress, stop affected writes and workers, preserve access logs and audit evidence, notify the owner, rotate affected credentials and revoke exposed sessions. Recover into an isolated target and obtain owner approval before switching traffic. Record impact, downtime, verification and follow-up actions. Keep incident logs free of secret values, signed URLs and request bodies.
 
 ## Audit exports
 
