@@ -27,6 +27,24 @@ Stop at the first failure. Before admitting users, use a path-style rclone S3 re
 
 For the approved pilot, run `docker compose run --rm migrate npm run tenant:create -- --name "Demo" --slug demo --timezone Asia/Kolkata --admin-email "$DEMO_EMAIL" --admin-name "Demo Admin"` once. Use an approved test inbox. Follow the invitation and configure a site, active geofence, shift and the admin's own assignment. Confirm one-user setup, both languages and the PWA checks below. Keep an evidence log without personal data.
 
+## Single-slice pilot
+
+Apply `infra/docker-compose.pilot.yml` after the production file. On the pilot, use `export COMPOSE_FILE=/opt/task-tracker/infra/docker-compose.prod.yml:/opt/task-tracker/infra/docker-compose.pilot.yml` and `export COMPOSE_ENV_FILES=/etc/task-tracker/prod.env` in a privileged shell. The seven long-running limits total 1,360 MiB. Run migrations separately, initially before app startup. Watch swap, OOM kills, disk and queue growth. Size up before using real attendance records if there is memory pressure. Keep temporary DNS and the test tenant for fictional data only.
+
+Use Windows PowerShell `ssh task-tracker-pilot` with the pinned host key and the owner's local SSH identity. Password and root SSH sessions are disabled. The firewall permits SSH from the deployment IP only. If the address changes, use the provider console to add the new trusted IP before removing the previous rule. Keep an independent secure recovery copy of the owner key.
+
+While email is pending, append `:/etc/task-tracker/wait-smtp.yml` to COMPOSE_FILE when recreating the app. This temporary overlay clears both SMTP file settings and uses a reserved invalid host. Do not invite users until SMTP is verified. From PowerShell run `ssh -t task-tracker-pilot sudo /opt/task-tracker/infra/pilot-smtp.py` and enter the SMTP details privately. The helper verifies TLS and authentication before storing credentials, restarts the API and worker, and removes the temporary overlay on success. Return to the two-file configuration. Use the existing provisioning command once with the approved admin address.
+
+### Windows backup destination
+
+The single-slice host runs `task-tracker-backup.timer` at 02:00 Asia/Kolkata with a persistent timer. The service invokes `flock -n /run/lock/task-tracker-backup.lock /bin/bash /opt/task-tracker/infra/pilot-backup.sh`. It needs the age public recipient in `/etc/task-tracker/recipient`, the read-only pilot remote in `/etc/task-tracker/archive.conf` and a root-owned transfer directory `/var/lib/task-tracker-transfer` with group ttadmin and mode 0750. Only complete encrypted bundles are readable by ttadmin. Check `systemctl status task-tracker-backup.service` and `journalctl -u task-tracker-backup.service` after the first scheduled run.
+
+The Windows scheduled task **Task Tracker pilot backup** runs `infra/pull-pilot-backups.ps1` from the owner's Documents/TaskTrackerBackups folder at sign-in and at 02:30, 10:30 and 18:30 local time while signed in. The computer must be online and its IP allowed. It checks SHA-256 before accepting files. Check the latest date after each run. The server prunes complete snapshots by the retention policy. Desktop copies are retained until reviewed manually. Keep a separate offline copy of the decryption identity at `%USERPROFILE%\.ssh\tt_pilot_backup.agekey`. The desktop and server share no private age key.
+
+To recover, use a protected workspace with umask 077. Decrypt the outer bundle with `age -d -i "$AGE_IDENTITY" YYYY-MM-DD.tar.age | tar -xf -`. The extracted mfa file must be protected and restored with the original permissions. Set `ARCHIVE=":local:$PWD/archive"` and follow the isolated restore instructions below with the same age identity. Never extract to a synced or shared folder.
+
+2026-12-27 drill — The first server snapshot reached Windows and was restored into a fresh isolated PostgreSQL volume. Verified 27 migration records and 40 forced-RLS tables. The pilot had no tenant data or stored objects at the time.
+
 ## Nightly backups and recovery
 
 Configure root-only rclone remotes. Set `BUCKET=pilot:tasktracker` with a read-only storage credential and `ARCHIVE` to a dedicated, pre-created directory on another provider through an encrypted rclone crypt remote. Escrow its keys and the age private identity offline. Keep only `AGE_RECIPIENT` (the public key) on the host. Store those three environment assignments, the two Compose settings above (absolute paths) and `RCLONE_CONFIG` in a protected environment file for the scheduler. Set host time to site time. Example root crontab for a trusted shell-format file at mode 0600

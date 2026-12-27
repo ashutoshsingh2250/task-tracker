@@ -6,6 +6,12 @@ Format: date, decision, reason. Newest first within each section. Agents add ent
 
 **2026-12-27** The owner reduced the Phase 1 setup minimum from ten users to one active user so a sole Tenant Admin can finish onboarding. The admin and their own active shift assignment count. This supersedes the ten-user criterion in PROJECT_SPEC.md Section 14 and the earlier setup decision.
 
+## Task 19 pilot decisions
+
+**2026-12-27** Run the published SHA-pinned images on the existing one-core VPS using a Compose override. The host exposes 1,642 MiB RAM. Limit steady-state containers to 1,360 MiB total, run migrations separately and keep 2 GiB swap. Verify actual usage under load before extending the pilot. Use separate temporary sslip.io application and object hostnames with automatic HTTPS and fictional data only. Keep SMTP inactive until the owner verifies their relay.
+
+The owner selected their Windows desktop for off-host storage. Build a daily encrypted bundle with the database dump, verified objects and MFA key, then pull complete bundles over SSH to the desktop. The VPS holds the public age recipient. Retain extra desktop copies for manual review so a server-side deletion cannot erase the off-host copy. Use India time for the pilot backup and check for missed transfers when the desktop is offline or the public IP changes.
+
 ## Task 18 deployment decisions
 
 **2026-12-27** Pin both GHCR images by full commit in the root release. Keep the existing non-root Node images read-only in Compose with ephemeral caches. Bundle Serwist in the build stage because the standalone server lacks the on-demand compiler. Include the schema, migrations and Prisma configuration in the backend image for an explicit operations-only command. Reserve the database owner URL for that service. Use a second TLS hostname for signed path-style object requests so the storage container stays private. Keep the application and API on one origin. Rotate filtered Caddy JSON logs through Docker.

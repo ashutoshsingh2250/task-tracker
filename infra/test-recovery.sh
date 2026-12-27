@@ -32,6 +32,9 @@ export AGE_IDENTITY="$work/key"
 AGE_RECIPIENT=$(age-keygen -y "$AGE_IDENTITY")
 export AGE_RECIPIENT
 docker compose --profile operations config --quiet
+docker compose -f docker-compose.prod.yml -f docker-compose.pilot.yml --profile operations config --quiet
+bash -n pilot-backup.sh
+python3 -c "import ast, pathlib; ast.parse(pathlib.Path('pilot-smtp.py').read_text())"
 docker compose up -d --wait db
 sql=(docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d tasktracker)
 "${sql[@]}" -c 'SET ROLE tasktracker_owner; CREATE TABLE drill(id int); INSERT INTO drill VALUES (42); ALTER TABLE drill ENABLE ROW LEVEL SECURITY; ALTER TABLE drill FORCE ROW LEVEL SECURITY; GRANT SELECT ON drill TO app_user;'
