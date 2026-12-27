@@ -2,6 +2,10 @@
 
 Format: date, decision, reason. Newest first within each section. Agents add entries here instead of changing the spec.
 
+## Tenant setup
+
+**2026-12-27** The owner reduced the Phase 1 setup minimum from ten users to one active user so a sole Tenant Admin can finish onboarding. The admin and their own active shift assignment count. This supersedes the ten-user criterion in PROJECT_SPEC.md Section 14 and the earlier setup decision.
+
 ## Task 17 implementation decisions
 
 **2026-12-23** Keep the existing language cookie as the explicit browser preference. Otherwise choose the highest weighted supported English or Hindi tag, including regional variants, with header order breaking ties and English as the default. This keeps login and workspace navigation consistent on one device. Use the English catalog for the static installation manifest and the active locale for page metadata. Keep API enum values stable and translate their labels.
