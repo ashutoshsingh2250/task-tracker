@@ -32,6 +32,8 @@ Status values: `Not started`, `In progress`, `Blocked`, `Done`, `Accepted` (owne
 
 **2026-12-27 release checks:** Ten desktop and mobile Chromium checks passed against the read-only frontend image for installation, offline behavior, sync and localization. The owner accepted Deliverables 16 and 17 on 2026-12-27. Real-device and pilot checks remain open.
 
+**2026-12-28 — Attendance enhancement (8).** Flexible and fixed schedules coexist. Backend `96e30da`, frontend `a6d8c23`. Shift creation and editing, admin self-assignment, daily timing snapshots, progress and checkout warning, attendance register and exports. Owner review of the enhancement remains open.
+
 **Phase 1 acceptance:** Not yet reviewed. On 2026-12-27 the owner changed the setup minimum to one active user. A sole Tenant Admin with their own active shift assignment qualifies.
 
 **2026-12-12: Deliverable 4 frontend authentication slice completed** in `task-tracker-frontend`: tenant login, password reset/first-login OTP flow, MFA verification and recovery-code fallback, MFA enrollment with one-time recovery-code display, consent capture, session validation/sign-out, cookie-presence route gating, localized English/Hindi copy, and safe internal return paths. The protected-session guard routes pending MFA sessions using the backend Problem Details type. Verification: lint, typecheck, 35 unit tests, 12 Playwright cases across mobile and desktop, production build, and `git diff --check` pass. This records only the auth frontend slice; remaining Phase 1 frontend deliverables and Phase 1 acceptance remain open.

@@ -6,6 +6,14 @@ Format: date, decision, reason. Newest first within each section. Agents add ent
 
 **2026-12-27** The owner reduced the Phase 1 setup minimum from ten users to one active user so a sole Tenant Admin can finish onboarding. The admin and their own active shift assignment count. This supersedes the ten-user criterion in PROJECT_SPEC.md Section 14 and the earlier setup decision.
 
+## Flexible shifts
+
+**2026-12-28** The ECR mirror rejected two frontend image builds with HTTP 429. Use Docker Hub with the exact same Node manifest digest as ECR for both frontend stages.
+
+**2026-12-28** The owner requested flexible eight- and nine-hour shifts alongside fixed schedules. Keep the existing time fields and derive the target from the nominal duration less the unpaid break. Null flexWindowMinutes preserves fixed behavior, zero permits any local start and positive values set the latest start relative to the displayed preferred start. Early arrivals count. After the grace period lateness counts from the latest start. A window cannot cross midnight. A flexible check-in belongs to its local start date and can stay open across midnight for at most 16 elapsed hours from the first IN. New sessions starting after midnight belong to the new date.
+
+Use the existing minimum break rule. Including a scheduled break sets the minimum deduction to zero. Explicit gaps between sessions still count as time away. Half-day percentage defaults to 50. For flexible days use earlyOutMinutes for the net shortage after checkout, independent of status. Retain the existing overtime threshold and separate daily totals, with no payroll changes. Preserve shift timing and percentage on recorded attendance days. Summaries count visible person-days so they agree with paginated report rows.
+
 ## Task 19 pilot decisions
 
 **2026-12-27** Run the published SHA-pinned images on the existing one-core VPS using a Compose override. The host exposes 1,642 MiB RAM. Limit steady-state containers to 1,360 MiB total, run migrations separately and keep 2 GiB swap. Verify actual usage under load before extending the pilot. Use separate temporary sslip.io application and object hostnames with automatic HTTPS and fictional data only. Keep SMTP inactive until the owner verifies their relay.

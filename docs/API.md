@@ -118,6 +118,10 @@ All routes need a verified session. Reads need `org:read` and show only what is 
 
 **Shifts.**
 
+Shift requests and responses include `flexWindowMinutes` and `halfDayPercent` (0–100, default 50). On create, omit the window or use null for fixed shifts. PATCH preserves omitted fields and null switches back to fixed. Zero means unrestricted starts. A positive window is the minutes from the preferred start through the latest start on the same local date. For all modes the target is the nominal duration less breakMinutes. For example, 07:00–15:30, breakMinutes 30 and flexWindowMinutes 240 gives eight net hours and a latest start of 11:00. The 16-hour limit includes the break.
+
+For flexible days `GET /attendance/me/schedule` adds `flexible` with requiredMinutes, workedMinutes, remainingMinutes and expectedOut (ISO timestamp or null before first IN). The estimate treats an open session as ending now. The stored day uses completed pairs only. After checkout earlyOutMinutes represents the shortage for flexible shifts. Attendance register rows and exports append shift type, target, shortage, expected checkout and completion percentage.
+
 | Method and path | Permission | Success | Notes |
 |---|---|---|---|
 | `GET /shifts`, `GET /shifts/:shiftId` | `org:read` | 200 page or shift | Ordered by name. `{ id, name, startTime, endTime, overnight, durationMinutes, breakMinutes, graceMinutes, workingDays, overtimeThresholdMinutes, createdAt, updatedAt }`. |

@@ -15,7 +15,7 @@ x-node: &node
   init: true
   mem_limit: 512m
 
-x-backend-image: &image ghcr.io/ashutoshsingh2250/task-tracker-backend:68d384577987fa0c09923759e0ee521d31519578
+x-backend-image: &image ghcr.io/ashutoshsingh2250/task-tracker-backend:96e30da46b2d0d02d1bf8314278200c518acec63
 x-redis: &redis redis://:${REDIS_PASSWORD:?required}@redis:6379
 x-app: &app
   <<: *node
@@ -130,7 +130,7 @@ services:
 
   frontend:
     <<: *node
-    image: ghcr.io/ashutoshsingh2250/task-tracker-frontend:a88771705eeb8488515133f68b3273403c3cb768
+    image: ghcr.io/ashutoshsingh2250/task-tracker-frontend:a6d8c236811cc388a950de4482ad7c8d22e8acea
     environment:
       BACKEND_INTERNAL_URL: http://backend:4000
     tmpfs: ["/tmp:size=64m,mode=1777", "/app/.next/cache:size=64m,uid=1000,gid=1000"]

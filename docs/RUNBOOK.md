@@ -27,6 +27,12 @@ Stop at the first failure. Before admitting users, use a path-style rclone S3 re
 
 For the approved pilot, run `docker compose run --rm migrate npm run tenant:create -- --name "Demo" --slug demo --timezone Asia/Kolkata --admin-email "$DEMO_EMAIL" --admin-name "Demo Admin"` once. Use an approved test inbox. Follow the invitation and configure a site, active geofence, shift and the admin's own assignment. Confirm one-user setup, both languages and the PWA checks below. Keep an evidence log without personal data.
 
+## Verify flexible shifts
+
+Under Admin → Shifts leave Flexible hours unchecked for fixed schedules. For a flexible schedule enter required hours and minutes, set a minimum unpaid break or include the break, and optionally specify a preferred and latest start. Choose working days, save and assign to an active user (including the administrator). Use separate assignments for different teams. Check the effective date and existing assignment conflicts before changing a live schedule.
+
+Verify that 09:35 plus eight hours and a 30-minute unpaid break shows 18:05. Check an early checkout warning, then verify shortage minutes in the attendance register after recomputation. Verify a second fixed employee still sees the usual schedule. Check a nine-hour overnight session, offline replay and approval of a correction on a test tenant before wider use.
+
 ## Single-slice pilot
 
 Apply `infra/docker-compose.pilot.yml` after the production file. On the pilot, use `export COMPOSE_FILE=/opt/task-tracker/infra/docker-compose.prod.yml:/opt/task-tracker/infra/docker-compose.pilot.yml` and `export COMPOSE_ENV_FILES=/etc/task-tracker/prod.env` in a privileged shell. The seven long-running limits total 1,360 MiB. Run migrations separately, initially before app startup. Watch swap, OOM kills, disk and queue growth. Size up before using real attendance records if there is memory pressure. Keep temporary DNS and the test tenant for fictional data only.
