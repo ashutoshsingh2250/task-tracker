@@ -8,7 +8,7 @@ Status values: `Not started`, `In progress`, `Blocked`, `Done`, `Accepted` (owne
 
 ## Phase 1: Foundation and Core Product
 
-**2026-12-28 · Phase 1 frontend polish in progress.** Batch 2 shared controls and native placeholder checks are complete. Frontend `1510ef2`, `600fb09` and `f3ffbed` improve operator, status, upload, comment, leave and task creation validation. Live isolated provisioning and desktop Chrome standalone offline Today passed. Local release checks passed 152 unit, 192 Chromium and eight production PWA cases. See [the handoff](FRONTEND_HANDOFF.md) for CI, the form audit and remaining interaction, device and performance checks. Pilot acceptance remains open.
+**2026-12-28 · Phase 1 frontend polish in progress.** Batch 2 shared controls and native placeholder checks are complete. Frontend `1510ef2`, `600fb09` and `f3ffbed` improve operator, status, upload, comment, leave and task creation validation. Live isolated provisioning and desktop Chrome standalone offline Today passed. Frontend `510e406`, `d5ba5d3` and `80da26c` protect pending submissions, require explicit numeric settings and recover failed report histories. Local checks passed 152 unit, 196 Chromium and eight production PWA cases. See [the handoff](FRONTEND_HANDOFF.md) for CI, the form audit and remaining interaction, device and performance checks. Pilot acceptance remains open.
 
 | # | Deliverable | Status | Notes |
 |---|---|---|---|

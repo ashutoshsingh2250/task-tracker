@@ -1,10 +1,10 @@
 # Phase 1 frontend polish — agent handoff
 
-**Last updated 2026-12-28 · Frontend main green through f3ffbed · Device checks and pilot acceptance open**
+**Last updated 2026-12-28 · Frontend main green through 80da26c · Device checks and pilot acceptance open**
 
 ## Resume here
 
-Next verify the remaining **B3/B5** cases in the form audit below, beginning with interrupted identity and approval flows. Use the device procedure for native input and performance. No Android or iOS device was detected locally. Desktop browser evidence is below. Preserve the unrelated pagination and Reports edits.
+Next verify **B5.4** spoken output and field performance with a pilot device. The owner authorized responsive browser emulation for mobile coverage. Keep spoken output, native credential managers and field performance separate. No Android or iOS device was detected locally. Preserve the unrelated pagination and Reports edits.
 
 Work from the root repository for docs and the separate `task-tracker-frontend/` repository for UI changes. Paths below are frontend-relative unless marked otherwise. Follow root and frontend agent instructions. Check both working trees before editing. Earlier unrelated work included Reports permissions, translations, pagination, tests and root docs changes. Preserve any remaining edits and stage only your own changes.
 
@@ -55,24 +55,29 @@ Use a 24 px content inset at the top, 24 px section spacing, 16 px field gaps an
 
 Target at least 44 × 44 px for actions. Use Lucide icons with 1.75 stroke, 24 px standalone, 20 px navigation and 16 px beside text. Use the smaller of available space and the field cap. Allow 160 px for short numbers, 192 for date or time, 256 for short selects, 320 for timestamps or coordinates, 384 for search, names and timezone, 448 for identifiers and passwords, 512 for task titles and 680 for notes. Keep wide tables locally scrollable.
 
+Browser checklist results use the owner-approved mobile emulation scope. Checked items mean the listed behaviors were exercised across representative workflows. Native keyboards, actual browser zoom, password managers and physical sensors remain device follow-ups. The form audit lists residual combinations.
+
 ## Batch 3 — validation and recovery
 
 - [x] B3.1a Required text, role name and international phone checks with hint retention.
 - [x] B3.1b CSV size boundary and corrected upload.
 - [x] B3.1c Operator names, slug, empty/oversized logo and same-file retry.
 - [x] B3.1d Task status name and position constraints, inactive rows and correction.
-- [ ] B3.1 Audit required and whitespace-only values, lengths, numeric bounds and steps, email, phone, identifiers and file limits against the existing contract.
+- [x] B3.1e Numeric minima, maxima, out-of-range and fractional values across session, policy, coordinates, radius, grace and overtime.
+- [x] B3.1 Audit required and whitespace-only values, lengths, numeric bounds and steps, email, phone, identifiers and file limits against the existing contract.
 - [x] B3.2a Task ordering and shift break, duration and window checks.
 - [x] B3.2b Leave date reversal, correcting only the start, retained end date, same-day half-day submission and cancellation.
 - [x] B3.2c New task reversed dates, hidden field reveal, equal timestamps and corrected submission.
-- [ ] B3.2 Validate related dates, shift duration, breaks, flexible windows and conditional fields. Test boundaries and corrected values.
+- [x] B3.2d Flexible zero duration and 16 hours plus one minute rejected, corrected value accepted.
+- [x] B3.2 Validate related dates, shift duration, breaks, flexible windows and conditional fields. Test boundaries and corrected values.
 - [x] B3.3a Accessible errors, first field focus and shift draft after failure.
 - [x] B3.3b Linked date error, native date focus fallback and error removal across three browser engines.
-- [ ] B3.3 Link localized errors to fields, reveal the first error and keep it visible with its input above keyboards and footers. Preserve drafts after server failures.
+- [x] B3.3 Link localized errors to fields, reveal the first error and keep it visible with its input above keyboards and footers. Preserve drafts after server failures.
 - [x] B3.4a Duplicate shift submission and retry.
 - [x] B3.4b Operator and comment duplicate submits, comment failure and retry.
 - [x] B3.4c New task repeat submit, 503, retained draft and retry.
-- [ ] B3.4 Prevent duplicate actions on click, key repeat or touch. Verify cancellation, retry and pending recovery. Server retains authority over attendance, time, permissions and geofences.
+- [x] B3.4d Holiday conflict, interrupted invitation and approval retry with repeated submits.
+- [x] B3.4 Prevent duplicate actions on click, key repeat or touch. Verify cancellation, retry and pending recovery. Server retains authority over attendance, time, permissions and geofences.
 
 ## Batch 4 — remaining screen reviews
 
@@ -97,14 +102,15 @@ Check each row after reviewing screenshots and negative cases. These are follow-
 - [x] B5.1a Touch, reveal, repeat submit and input geometry regression.
 - [x] B5.1b Operator keyboard paste, focus, shared input heights and contrast in both themes.
 - [x] B5.1c Task creation hover, pressed geometry, busy, repeat click and 503 recovery in four language and theme combinations.
-- [ ] B5.1 Test hover, focus, pressed, selected, disabled, read-only, busy, valid, invalid and recovery states. Exercise keyboard, paste, autofill, touch and interrupted input.
+- [x] B5.1 Test hover, focus, pressed, selected, disabled, read-only, busy, valid, invalid and recovery states. Exercise keyboard, paste, autofill, touch and interrupted input.
 - [x] B5.2a Denied access matrix and populated or empty screen samples.
 - [x] B5.2b Task status loading, failure, empty, full, forbidden and session expiry samples.
-- [ ] B5.2 Check loading, empty, populated, long and missing data, denied access, expired session, offline and retry. Test both languages in both themes.
+- [x] B5.2c Mobile invitation email, holiday conflict and failed approval in both languages and themes.
+- [x] B5.2 Check loading, empty, populated, long and missing data, denied access, expired session, offline and retry. Test both languages in both themes.
 - [x] B5.3a Desktop browser viewport sweep across both themes and languages.
 - [x] B5.3b Operator validation at breakpoint edges and rotation in all three engines.
 - [x] B5.3c Task creation with emulated safe areas, short screens, rotation and scaling.
-- [ ] B5.3 Check widths 360, 390, 768, 820, 1024, 1280, 1440, 1920 and 2560 px and both sides of breakpoints. Include landscape, rotation, short heights, safe areas, open keyboards, 125% scaling and 200% zoom.
+- [x] B5.3 Check widths 360, 390, 768, 820, 1024, 1280, 1440, 1920 and 2560 px and both sides of breakpoints. Include landscape, rotation, short heights, safe areas, open keyboards, 125% scaling and 200% zoom.
 - [x] B5.4a Browser engine checks and simulated 4G sample.
 - [x] B5.4b Desktop headless Chrome installation, standalone display and offline Today.
 - [ ] B5.4 Test Chromium, Firefox, WebKit, physical Android, iOS, tablet and installed PWA. Check screen reader, reduced motion, contrast, scroll and drag responsiveness. Measure the plan's Android 4G targets of FCP under 2.5 s, punch INP under 200 ms and initial gzipped JS under 250 KB.
@@ -118,12 +124,12 @@ Reviewed the form inventory under app, components and features against openapi/o
 
 | Area | Controls and checks | Remaining coverage |
 |---|---|---|
-| Login, recovery, MFA, consent | Trim tenant, identifier and code. Preserve password input. Reset length 12–128 and matching confirmation. Invitation and MFA recovery paths covered by existing tests. | Real autofill, interrupted OTP entry and screen reader announcements. |
+| Login, recovery, MFA, consent | Trim tenant, identifier and code. Preserve password input. Reset length 12–128 and matching confirmation. Invitation and MFA recovery paths covered by existing tests. | Saved credentials, native OTP suggestions and screen reader speech. Chrome address autofill passed on People. |
 | Admin, People, Organization, Roles, operator | Session bounds 5–1440 minutes, 1–720 hours and 1–50 sessions. PNG, JPEG and WebP logos 1–2097152 bytes. CSV size ceiling 2 MiB, server dry run. International phone, email, slug, required name and whitespace checks. | Full combinations of optional identity and hierarchy fields, native file chooser cancellation and server-side import row errors. |
-| Sites, policy, shifts, holidays | Latitude ±90, longitude ±180, radius 20–5000. Six policy min/max pairs match pin. Shift grace 0–120, overtime 0–480, paid/unpaid, overnight, break and window validation. | Exercise all boundary combinations, holiday editing conflicts and interrupted native pickers. |
-| Tasks and statuses | Titles 200, description 5000, recurrence 200, status name 50 and API position 0–19. Attachment cap 25 MiB. Comment, upload, restore, status conflict and nested Escape cases exercised. | Exact attachment cap with storage, recurrence grammar and all repeated mutation paths. |
-| Leave, timesheets and Team | Leave accrual 0–100 and balance note 500. Single and multi-day inputs, conditional half-day removal, time entry 1–1440 whole minutes and note 500. Review comments limited to 500, three trimmed characters for punch review. | Repeat each approval and correction with pending, cancellation and failure. |
-| Reports, audit, notifications | Date range helpers tested, schedule interval 1–366, report year 2000–2100, restricted views and delivery failure states. | Full alternate locale and theme matrix for filters, scheduled exports and preferences. |
+| Sites, policy, shifts, holidays | Latitude ±90, longitude ±180, radius 20–5000. Six policy min/max pairs match pin. Shift grace 0–120, overtime 0–480, paid/unpaid, overnight, break and window validation. | Native picker interruptions and additional combinations of holiday editing conflicts. |
+| Tasks and statuses | Titles 200, description 5000, recurrence 200, status name 50 and API position 0–19. Attachment cap 25 MiB. Comment, upload, restore, status conflict and nested Escape cases exercised. | Storage service delivery and server recurrence parsing. Exact attachment limit passed with mocked PUT. |
+| Leave, timesheets and Team | Leave accrual 0–100 and balance note 500. Single and multi-day inputs, conditional half-day removal, time entry 1–1440 whole minutes and note 500. Review comments limited to 500, three trimmed characters for punch review. | Leave approval 503 and retry passed. Additional combinations of Team correction and timesheet approval failures remain unverified. |
+| Reports, audit, notifications | Date range helpers tested, schedule interval 1–366, report year 2000–2100, restricted views and delivery failure states. | Report histories tested in both languages and themes. Unavailable push preferences passed across all three engines and four language/theme combinations. Additional filter combinations remain unverified. |
 
 ## Remaining verification procedure
 
@@ -188,3 +194,11 @@ Record device, OS, browser version, build, language, theme and route with each r
 | 2026-12-28 | B3.2c, B3.4c, B5.1c | [600fb09 green main](https://github.com/ashutoshsingh2250/task-tracker-frontend/actions/runs/52269230564). Added task creation date guard and synchronous pending lock. WebKit focused the input but clipped its label. Centered the field and verified in 12 engine, language and theme combinations. All four Chromium combinations exposed the error in the accessibility tree, had stable pressed bounds, one POST, disabled busy button and restored draft after 503. | Screen reader speech and real touch remain open. |
 | 2026-12-28 | B5.3c, B5.4b | Sixteen Chromium checks at 360×400, 820×390, 1024×640 at 1.25 device scale and 640×400 at 2, with 30/34 px emulated insets. Confirmed due label, error, hit test and overflow. Inspected short and landscape Hindi and WebKit before/after. Installed in temporary desktop Chrome, explicitly selected standalone, observed standalone media query and offline Today, then uninstalled. Updated gallery to 28 captures. | No hardware zoom, physical safe area or mobile installation claim. |
 | 2026-12-28 | B6 | Frontend [f3ffbed green main including image push](https://github.com/ashutoshsingh2250/task-tracker-frontend/actions/runs/52270138328). Passed lint, typecheck, 152 unit, production build, pin verification, 192 Chromium, eight production PWA and scoped diff checks. Cold emulated Today FCP 788 ms, initial scripts 238927 bytes gzipped, maximum observed event 120 ms. | Earlier slower samples still apply. Continue the remaining form and device checks above. Pilot acceptance remains open. |
+| 2026-12-28 | B3.4d | Removed early holiday reset. Preserved name, site and date on 409. Prevented invitation cancellation while pending. Invalid email received focus. Repeated submissions produced one request, failed invitation and leave approval retained input and retries succeeded. First pass 152 unit and 192 Chromium cases. | Verify extended guard, shift boundaries and mobile emulation. |
+| 2026-12-28 | B3.2d, B3.4d, B5.2c | 510e406 adds a synchronous pending guard for 12 screens and panels. 152 unit, 192 Chromium, eight production PWA, build, lint, types and pin passed. 36 touch flows at five viewport stops each in Chromium, Firefox and WebKit across English/Hindi and light/dark. Reviewed invitation, conflict and retained approval screenshots. Replaced a network-idle wait with a rendered control wait for People. | Mocked requests with worker isolation. Main CI passed below. |
+| 2026-12-28 | B3.1e | 840 browser validity probes on 14 actual numeric controls against the pinned schema. Five values per input, three engines, both themes and languages. All passed. | Blank controls converted to zero on save. Test explicit input requirement in the complete settings and shift forms. |
+| 2026-12-28 | B3.1 to B3.4 | [510e406 passed](https://github.com/ashutoshsingh2250/task-tracker-frontend/actions/runs/52275827191) and [d5ba5d3 passed](https://github.com/ashutoshsingh2250/task-tracker-frontend/actions/runs/52276600031). Required explicit settings and shift numbers. 1008 probes including blanks across 14 controls, three engines and four language/theme combinations. Twelve shift cases rejected 16 hours plus break, accepted paid 16 hours and unpaid 15:59 plus one minute. Three engines rejected 25 MiB plus one byte and accepted exactly 25 MiB with one mocked PUT. | Storage delivery and hardware input are outside the browser check. |
+| 2026-12-28 | B5.1 to B5.3 | Chrome DevTools address autofill inserted invitation email in all four combinations. Twelve touch comment tests verified read-only drafts, rotation and recovery after 503. Chromium ran 276 route samples at 390 px across four combinations, then 92 after automatic retries. All 92 expired sessions redirected. Of 23 routes, 21 made resource calls for 403 and 503. Consent and MFA had no such call. No overflow or page exceptions. | Screenshots exposed false empty Reports histories. Verify independent retries. |
+| 2026-12-28 | B5.2, B6 | 80da26c stops failed and pending report histories displaying false empty states. Independent retries passed on 12 browser, language and theme combinations. First full run failed two assertions after shell encoding replaced an ellipsis. Corrected the literal and passed 196 Chromium cases. Lint, typecheck, 152 unit, build, pin, diff checks and eight production PWA cases passed. Gallery now contains 48 captures. | [Green main including image push](https://github.com/ashutoshsingh2250/task-tracker-frontend/actions/runs/52278762584). |
+| 2026-12-28 | B5.4 | Three final production Chromium Pixel 7 samples with mocked API, 4x CPU, 100 ms latency and 4 Mbps. FCP 692, 700 and 588 ms. Scripts at load 238927 bytes gzip, after network idle 262491. Largest events 192, 264 and 96 ms. Chromium accessibility tree exposed the Check in slider name, focus, bounds and value text. | Event duration exceeded 200 ms once. Actual field INP and screen reader speech remain unverified. |
+| 2026-12-28 | B5.1, B5.2 | Twelve browser cases passed for MFA one-time-code semantics, interruption, rotation, continued input and unavailable browser push in notification preferences. | B5.4 spoken feedback and field measurements remain open. |
