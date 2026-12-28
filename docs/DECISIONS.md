@@ -98,6 +98,10 @@ Release verification exposed a leave test crossing its annual balance boundary a
 - Today supplies the due task IDs. Join these to paginated personal task summaries to get real workflow categories and versions without changing the API pin. Keep unmatched work visible with its status unavailable. Never infer a reviewer.
 - Plot deadlines against the scheduled shift in its timezone and mark the server snapshot time. Keep outside-shift deadlines in the list. On phones put the detailed attendance timeline below work to keep checkout and the first assignment accessible.
 
+**2026-12-28 - Site geofence map**
+- Use Leaflet with standard OpenStreetMap tiles for the Admin geofence editor. The owner requested pin selection without paid APIs. The initial view has no implicit selection. Preserve manual coordinates, the existing centre and radius schema and backend attendance authority.
+- Browser geolocation runs only on request. The browser sends tile coordinates and the site origin to OpenStreetMap. Keep visible attribution, normal HTTP caching and no tile prefetch or offline packs. Public tiles have no availability guarantee. Revisit hosting before high-volume use.
+
 **2026-12-17: Attendance settings keep the tenant policy and each site override apart.**
 - Tenant policy and the selected site's override are separate panels. The selected site stays named. An empty site override is labeled inherited from the tenant policy.
 - The geofence editor is the shared dialog. Map points and the coordinate fields stay equivalent. Radius stays between 20 and 5000 metres. Deactivation asks for confirmation, and the save action stays visible while the dialog scrolls.

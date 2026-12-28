@@ -130,7 +130,7 @@ services:
 
   frontend:
     <<: *node
-    image: ghcr.io/ashutoshsingh2250/task-tracker-frontend:80da26c2ccacd72c7b4919c729d4aee350f9a8d5
+    image: ghcr.io/ashutoshsingh2250/task-tracker-frontend:a8d31d574b2bfff97b0dfd1e889c88540749b148
     environment:
       BACKEND_INTERNAL_URL: http://backend:4000
     tmpfs: ["/tmp:size=64m,mode=1777", "/app/.next/cache:size=64m,uid=1000,gid=1000"]
