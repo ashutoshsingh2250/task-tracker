@@ -11,6 +11,7 @@
 2. **Frontend deferral:** Do not build Phase 1 frontend screens or PWA work, and do not refresh the frontend OpenAPI pin, until Deliverable 15 (Admin console) backend is complete.
 
 ## Authoritative Docs & State Tracking
+- For Phase 1 frontend polish, read [the agent handoff](docs/FRONTEND_HANDOFF.md) before editing. Update its checklist, next action and dated log as each subtask is completed, verified or blocked. Keep deliverable acceptance in `docs/PHASES.md`.
 - `docs/PHASES.md` is the authoritative status tracker. Before starting work, read **only** the requested deliverable row and relevant preceding entries—never infer acceptance from code or green CI alone.
 - Read only relevant sections of `PROJECT_SPEC.md` and `docs/DECISIONS.md` for the active step. Skip `docs/DESIGN.md` while frontend work is deferred.
 - Work **only** on the explicitly requested deliverable/step. Update `docs/PHASES.md` and relevant docs (`API.md`, `RUNBOOK.md`, `DECISIONS.md`) when a deliverable changes. Never edit `PROJECT_SPEC.md` or `docs/DESIGN.md` to fit code.
