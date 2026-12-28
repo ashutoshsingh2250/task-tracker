@@ -1,5 +1,9 @@
 # Decision Log
 
+## Frontend consistency
+
+- 2026-12-28. Use one workspace header with a 2 px rule and one local return action for nested Admin screens. Use spacing between ordinary sections and reserve 1 px separators for dense rows. Bound short controls by value type so forms stay legible on wide screens. Require a handle drag or explicit keyboard confirmation on the punch track to prevent accidental punches.
+
 Format: date, decision, reason. Newest first within each section. Agents add entries here instead of changing the spec.
 
 ## Tenant setup

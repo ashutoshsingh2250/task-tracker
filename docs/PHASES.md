@@ -8,6 +8,8 @@ Status values: `Not started`, `In progress`, `Blocked`, `Done`, `Accepted` (owne
 
 ## Phase 1: Foundation and Core Product
 
+**2026-12-28 · Phase 1 frontend polish in progress.** Shared workspace headers, typography, control sizing, admin navigation, slider safeguards and inline form validation are under verification. Pilot acceptance remains open.
+
 | # | Deliverable | Status | Notes |
 |---|---|---|---|
 | 1 | Repository scaffold (frontend, backend, infra, CI) | Accepted | 2026-12-24: frontend `b4b829f` restores scrollable mobile tabs and redirects old More links to Today. Frontend `4491cd7` keeps the bar visible with install and sync notices and matches the header colors. Frontend `67695e7` fixes the bar to the visible viewport while content scrolls. Frontend `a2a95d1` highlights the active icon, label and top line in brand yellow and prevents side seams at fractional widths. 2026-12-02: three repositories on GitHub (root docs and infra, frontend, backend), each with its own CI, lefthook gitleaks hook, `.gitignore`, and `.gitattributes`. `infra/docker-compose.yml` runs Postgres, Redis, and S3 (SeaweedFS). App CI builds Docker images and pushes them to GHCR on `main`; the backend publishes `openapi.json`, and the frontend generates its client from a pinned copy. All checks pass locally, and the latest `main` CI run is green in all three repositories (root `33fd948`, frontend `1e1dc9b`, backend `2d5d7ff`). Follow-up: the OpenAPI copy (frontend repo, `openapi/`) is pinned from a local export; re-pin it from a backend CI artifact with the next backend API change. |
