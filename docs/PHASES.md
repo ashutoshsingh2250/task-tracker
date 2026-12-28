@@ -8,7 +8,7 @@ Status values: `Not started`, `In progress`, `Blocked`, `Done`, `Accepted` (owne
 
 ## Phase 1: Foundation and Core Product
 
-**2026-12-28 · Phase 1 frontend polish in progress.** Shared workspace headers, typography, control sizing, admin navigation, slider safeguards and inline form validation are under verification. Pilot acceptance remains open.
+**2026-12-28 · Phase 1 frontend polish in progress.** Shared workspace headers, typography, control sizing, admin navigation, slider safeguards and inline form validation are under verification. Roles search and task dialog field limits reached frontend main at `45df553`. Native placeholder typography verification remains open. Pilot acceptance remains open.
 
 | # | Deliverable | Status | Notes |
 |---|---|---|---|

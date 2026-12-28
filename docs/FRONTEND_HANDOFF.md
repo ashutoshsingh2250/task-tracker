@@ -1,10 +1,10 @@
 # Phase 1 frontend polish — agent handoff
 
-**Last updated 2026-12-28 · Batch 1 shipped · Batch 2 next · Pilot acceptance open**
+**Last updated 2026-12-28 · Batches through B2.1 shipped · B2.2 blocked · Pilot acceptance open**
 
 ## Resume here
 
-Start with **B2.1, Roles search width**. The earlier browser sweep measured 652 px on Roles. Tasks and People stopped at 384 px. Reproduce on a wide viewport, inspect `components/workspaces/roles-admin-screen.tsx` and reuse `components/search-field.tsx` where appropriate. Preserve filtering, accessible naming and keyboard focus. Verify the cap at 1440 px and fit at 360 px in English and Hindi, including a nonempty query and clear action. Add regression coverage and record the result below.
+Resume **B2.2** after resolving the two-attempt stop on native search placeholder line height. Local drafts in app/globals.css, components/workspaces/roles-admin-screen.tsx and tests/e2e/smoke.spec.ts include a failing computed-style test. Decide between checking native placeholder geometry visually with size and weight assertions, or a separate visual hint with explicit line height. Do not repeat the CSS attempts. Keep unrelated working tree changes separate.
 
 Work from the root repository for docs and the separate `task-tracker-frontend/` repository for UI changes. Paths below are frontend-relative unless marked otherwise. Follow root and frontend agent instructions. Check both working trees before editing. Earlier unrelated work included Reports permissions, translations, pagination, tests and root docs changes. Preserve any remaining edits and stage only your own changes.
 
@@ -29,8 +29,9 @@ Key files include `app/globals.css`, `components/page-surface.tsx`, `components/
 
 ## Batch 2 — shared components
 
-- [ ] B2.1 Finish field limits starting with Roles. Check both rail states, long selected values, native pickers and narrow dialogs.
-- [ ] B2.2 Audit computed fonts for all roles, including placeholders, badges, tabs, alerts, tooltips and tables. Remove remaining one-off overrides. Verify Hindi marks and mixed-script wrapping after fonts load.
+- [x] B2.1a Roles search and person widths, query clearing and keyboard focus.
+- [x] B2.1 Roles and task dialog field limits. Check both rail states, long selected values, native pickers and narrow dialogs.
+- [ ] B2.2 **Blocked** Audit computed fonts for all roles, including placeholders, badges, tabs, alerts, tooltips and tables. Remove remaining one-off overrides. Verify Hindi marks and mixed-script wrapping after fonts load.
 - [ ] B2.3 Unify dropdowns, checkboxes, switches, radios, date pickers, file inputs and pagination. Inspect `components/form-controls.tsx` and `components/choice-controls.tsx`. Check existing pagination work before editing.
 - [ ] B2.4 Complete icon and hover coverage, accessible names, focus rings, Escape behavior and disabled or busy geometry. Keep consequential verbs and Load more visible.
 - [ ] B2.5 Remove redundant dividers. Standardize loading, empty, error, retry and success feedback.
@@ -92,3 +93,7 @@ Check each row after reviewing screenshots and negative cases. These are follow-
 |---|---|---|---|
 | 2026-12-28 | B1.1–B1.5 | Frontend `46bfc60` and `58d9bce`, [green main CI](https://github.com/ashutoshsingh2250/task-tracker-frontend/actions/runs/52240962041). 151 unit tests passed locally. Desktop and mobile popup focus tests passed after fixing tooltip Escape handling. Root tracking commit `cc37675`. | B2.1 next. Pilot acceptance open. |
 | 2026-12-28 | B1.5 | 704 mocked Chromium samples across 32 screens and 11 widths from 320 to 1920 px, English/light and Hindi/dark. No page overflow detected. Each nested Admin page had one local return link. Task detail overlap flags involved a hidden editor. Open editor clearance measured 36 px at 360 and 1440 px. | Temporary measurements only. Operator, other theme combinations, full state coverage and permanent browser checks remain open. |
+| 2026-12-28 | B2.1a | Shared Roles search and paired person field. Before fix 514 px client width at 1440. Four Chromium cases passed at 360 and 1440 in English/light and Hindi/dark including both rail modes on desktop. Inspected mobile Hindi and desktop English screenshots. | Remaining B2.1 controls next. Gates and CI passed below. |
+| 2026-12-28 | B2.1 | Shared limits now apply in dialogs. Selected person wraps in assignment heading. Four Roles tests passed with mixed-script name, filtered request and selection reset. Two task popup cases passed for native timestamp width, overflow and Escape focus. | B2.2 next. Other browsers and device pickers remain in B5.4. |
+| 2026-12-28 | B2.2 | Local typography token and permission badge draft. Chromium measured expected title, section, label, field and clear button metrics in English. Native search placeholder measured 16 px, 400, line height normal despite explicit body font then important line height. Removed ineffective override. | Two-attempt stop. Resolve native placeholder verification before continuing typography, then B2.3. Batches 3–6 remain open. |
+| 2026-12-28 | B2.1 release | Frontend `45df553` passed local lint, typecheck, unit tests, API pin, build and diff checks. [Green main CI](https://github.com/ashutoshsingh2250/task-tracker-frontend/actions/runs/52250840034) includes full Chromium suite and image push. | B2.2 local draft excluded. Owner acceptance open. |
