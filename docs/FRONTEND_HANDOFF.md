@@ -4,7 +4,7 @@
 
 ## Resume here
 
-Next verify **B5.4** spoken output and field performance with a pilot device. The owner authorized responsive browser emulation for mobile coverage. Keep spoken output, native credential managers and field performance separate. No Android or iOS device was detected locally. Preserve the unrelated pagination and Reports edits.
+The pilot runs `80da26c`. Next verify **B5.4** spoken output and field performance with a pilot device. The owner authorized responsive browser emulation for mobile coverage. Keep spoken output, native credential managers and field performance separate. No Android or iOS device was detected locally. Preserve the unrelated pagination and Reports edits.
 
 Work from the root repository for docs and the separate `task-tracker-frontend/` repository for UI changes. Paths below are frontend-relative unless marked otherwise. Follow root and frontend agent instructions. Check both working trees before editing. Earlier unrelated work included Reports permissions, translations, pagination, tests and root docs changes. Preserve any remaining edits and stage only your own changes.
 
@@ -142,6 +142,8 @@ Record device, OS, browser version, build, language, theme and route with each r
 5. On Android 4G, clear site data before cold visits, record FCP and compressed initial script bytes, then collect interaction timing for opening the punch dialog, dragging, confirming and retrying. Record the field INP distribution separately. Investigate FCP at or above 2.5 seconds, punch INP at or above 200 ms or initial gzip at or above 250 KB.
 
 ## Progress log
+
+- 2026-12-28 - Deployed green frontend main `80da26c` to the pilot. Verified the running image ID against the pulled image, seven healthy services and HTTPS login status 200. Backend and database unchanged. B5.4 remains open.
 
 | Date | Subtask | Outcome and evidence | Remaining work |
 |---|---|---|---|
