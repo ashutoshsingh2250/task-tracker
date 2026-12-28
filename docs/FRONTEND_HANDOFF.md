@@ -4,7 +4,7 @@
 
 ## Resume here
 
-The pilot runs `80da26c`. Next verify **B5.4** spoken output and field performance with a pilot device. The owner authorized responsive browser emulation for mobile coverage. Keep spoken output, native credential managers and field performance separate. No Android or iOS device was detected locally. Preserve the unrelated pagination and Reports edits.
+The pilot runs `80da26c`. Next verify **B5.4** with a screen reader and collect Android 4G field timings for the Attendance dialog. Compare with the variable emulated opening times below. The owner authorized responsive browser emulation for mobile coverage. Keep spoken output, native credential managers and field performance separate. No Android or iOS device was detected locally. Preserve the unrelated pagination and Reports edits.
 
 Work from the root repository for docs and the separate `task-tracker-frontend/` repository for UI changes. Paths below are frontend-relative unless marked otherwise. Follow root and frontend agent instructions. Check both working trees before editing. Earlier unrelated work included Reports permissions, translations, pagination, tests and root docs changes. Preserve any remaining edits and stage only your own changes.
 
@@ -113,6 +113,7 @@ Check each row after reviewing screenshots and negative cases. These are follow-
 - [x] B5.3 Check widths 360, 390, 768, 820, 1024, 1280, 1440, 1920 and 2560 px and both sides of breakpoints. Include landscape, rotation, short heights, safe areas, open keyboards, 125% scaling and 200% zoom.
 - [x] B5.4a Browser engine checks and simulated 4G sample.
 - [x] B5.4b Desktop headless Chrome installation, standalone display and offline Today.
+- [x] B5.4c Verify pilot touch submission, dialog timing and accessible approval retry states with synthetic data.
 - [ ] B5.4 Test Chromium, Firefox, WebKit, physical Android, iOS, tablet and installed PWA. Check screen reader, reduced motion, contrast, scroll and drag responsiveness. Measure the plan's Android 4G targets of FCP under 2.5 s, punch INP under 200 ms and initial gzipped JS under 250 KB.
 - [x] B6.1a Scoped Admin navigation checks, all eight routes.
 - [x] B6.1 Commit repeatable screenshot and geometry tests for alignment, visible hit areas, focus, dialog clearance and overflow. Add a scoped single-return-link regression for all eight nested Admin routes, keyboard activation, direct loads, permissions and active global navigation.
@@ -128,7 +129,7 @@ Reviewed the form inventory under app, components and features against openapi/o
 | Admin, People, Organization, Roles, operator | Session bounds 5–1440 minutes, 1–720 hours and 1–50 sessions. PNG, JPEG and WebP logos 1–2097152 bytes. CSV size ceiling 2 MiB, server dry run. International phone, email, slug, required name and whitespace checks. | Full combinations of optional identity and hierarchy fields, native file chooser cancellation and server-side import row errors. |
 | Sites, policy, shifts, holidays | Latitude ±90, longitude ±180, radius 20–5000. Six policy min/max pairs match pin. Shift grace 0–120, overtime 0–480, paid/unpaid, overnight, break and window validation. | Native picker interruptions and additional combinations of holiday editing conflicts. |
 | Tasks and statuses | Titles 200, description 5000, recurrence 200, status name 50 and API position 0–19. Attachment cap 25 MiB. Comment, upload, restore, status conflict and nested Escape cases exercised. | Storage service delivery and server recurrence parsing. Exact attachment limit passed with mocked PUT. |
-| Leave, timesheets and Team | Leave accrual 0–100 and balance note 500. Single and multi-day inputs, conditional half-day removal, time entry 1–1440 whole minutes and note 500. Review comments limited to 500, three trimmed characters for punch review. | Leave approval 503 and retry passed. Additional combinations of Team correction and timesheet approval failures remain unverified. |
+| Leave, timesheets and Team | Leave accrual 0–100 and balance note 500. Single and multi-day inputs, conditional half-day removal, time entry 1–1440 whole minutes and note 500. Review comments limited to 500, three trimmed characters for punch review. | Leave approval 503 and retry passed. Team correction and timesheet approval each recovered after a simulated 503 on the pilot. Additional failure combinations remain unverified. |
 | Reports, audit, notifications | Date range helpers tested, schedule interval 1–366, report year 2000–2100, restricted views and delivery failure states. | Report histories tested in both languages and themes. Unavailable push preferences passed across all three engines and four language/theme combinations. Additional filter combinations remain unverified. |
 
 ## Remaining verification procedure
@@ -204,3 +205,10 @@ Record device, OS, browser version, build, language, theme and route with each r
 | 2026-12-28 | B5.2, B6 | 80da26c stops failed and pending report histories displaying false empty states. Independent retries passed on 12 browser, language and theme combinations. First full run failed two assertions after shell encoding replaced an ellipsis. Corrected the literal and passed 196 Chromium cases. Lint, typecheck, 152 unit, build, pin, diff checks and eight production PWA cases passed. Gallery now contains 48 captures. | [Green main including image push](https://github.com/ashutoshsingh2250/task-tracker-frontend/actions/runs/52278762584). |
 | 2026-12-28 | B5.4 | Three final production Chromium Pixel 7 samples with mocked API, 4x CPU, 100 ms latency and 4 Mbps. FCP 692, 700 and 588 ms. Scripts at load 238927 bytes gzip, after network idle 262491. Largest events 192, 264 and 96 ms. Chromium accessibility tree exposed the Check in slider name, focus, bounds and value text. | Event duration exceeded 200 ms once. Actual field INP and screen reader speech remain unverified. |
 | 2026-12-28 | B5.1, B5.2 | Twelve browser cases passed for MFA one-time-code semantics, interruption, rotation, continued input and unavailable browser push in notification preferences. | B5.4 spoken feedback and field measurements remain open. |
+
+### 2026-12-28 - B5.4c pilot checks on 80da26c
+
+- Chromium Pixel 7 emulation, service worker blocked, synthetic API and location, 4x CPU throttling, 4 Mbps download and 100 ms latency. Six cold Today visits had FCP 1580-2008 ms. Each drag submitted once. Release events took 40-104 ms. Dialog opening took 128, 400, 136, 664, 104 and 128 ms.
+- Instrumented opening showed variable input delay and processing time including native showModal. Direct coordinate taps with a settling delay and no locator polling during the interaction took 192, 176, 64 and 152 ms at 4x and 40, 24, 40 and 40 ms at 1x. The runs differ in input method and timing. The spikes remain unresolved. These are Event Timing samples, not field INP.
+- At 390 px, simulated 503 responses during Team correction and timesheet approval left focus on the confirmation control. Chromium exposed each error once in the accessibility tree. The correction note survived and both retries succeeded. No real approvals or punches were sent.
+- No attached mobile device. Portable NVDA execution was blocked by automatic approval review. Spoken feedback and real Android field measurements remain open.
