@@ -1,10 +1,10 @@
 # Phase 1 frontend polish — agent handoff
 
-**Last updated 2026-12-28 · Batch 2 shipped · Frontend main green through 68fa48d, device checks open · Pilot acceptance open**
+**Last updated 2026-12-28 · Frontend main green through f3ffbed · Device checks and pilot acceptance open**
 
 ## Resume here
 
-Continue **B5.4** on physical devices. No Android or iOS device was detected locally. Keep real-device performance, software keyboard, installed PWA, screen reader and owner acceptance open. Desktop browser evidence is below. Preserve the unrelated pagination and Reports edits.
+Next verify the remaining **B3/B5** cases in the form audit below, beginning with interrupted identity and approval flows. Use the device procedure for native input and performance. No Android or iOS device was detected locally. Desktop browser evidence is below. Preserve the unrelated pagination and Reports edits.
 
 Work from the root repository for docs and the separate `task-tracker-frontend/` repository for UI changes. Paths below are frontend-relative unless marked otherwise. Follow root and frontend agent instructions. Check both working trees before editing. Earlier unrelated work included Reports permissions, translations, pagination, tests and root docs changes. Preserve any remaining edits and stage only your own changes.
 
@@ -59,12 +59,19 @@ Target at least 44 × 44 px for actions. Use Lucide icons with 1.75 stroke, 24 p
 
 - [x] B3.1a Required text, role name and international phone checks with hint retention.
 - [x] B3.1b CSV size boundary and corrected upload.
+- [x] B3.1c Operator names, slug, empty/oversized logo and same-file retry.
+- [x] B3.1d Task status name and position constraints, inactive rows and correction.
 - [ ] B3.1 Audit required and whitespace-only values, lengths, numeric bounds and steps, email, phone, identifiers and file limits against the existing contract.
 - [x] B3.2a Task ordering and shift break, duration and window checks.
+- [x] B3.2b Leave date reversal, correcting only the start, retained end date, same-day half-day submission and cancellation.
+- [x] B3.2c New task reversed dates, hidden field reveal, equal timestamps and corrected submission.
 - [ ] B3.2 Validate related dates, shift duration, breaks, flexible windows and conditional fields. Test boundaries and corrected values.
 - [x] B3.3a Accessible errors, first field focus and shift draft after failure.
+- [x] B3.3b Linked date error, native date focus fallback and error removal across three browser engines.
 - [ ] B3.3 Link localized errors to fields, reveal the first error and keep it visible with its input above keyboards and footers. Preserve drafts after server failures.
 - [x] B3.4a Duplicate shift submission and retry.
+- [x] B3.4b Operator and comment duplicate submits, comment failure and retry.
+- [x] B3.4c New task repeat submit, 503, retained draft and retry.
 - [ ] B3.4 Prevent duplicate actions on click, key repeat or touch. Verify cancellation, retry and pending recovery. Server retains authority over attendance, time, permissions and geofences.
 
 ## Batch 4 — remaining screen reviews
@@ -83,21 +90,50 @@ Check each row after reviewing screenshots and negative cases. These are follow-
 - [x] B4.9 People, Organization and Roles — CSV import, invitations, confirmations, hierarchy and permission controls.
 - [x] B4.10 Shifts, Holidays, Task statuses and Audit — flexible scheduling, assignment, inline editing, deletion, reordering, filters and history.
 - [x] B4.11a Operator loopback UI and mocked provisioning.
-- [ ] B4.11 Operator console — dedicated loopback review using the root runbook. Keep operator credentials private.
+- [x] B4.11 Operator console — dedicated loopback review using the root runbook. Keep operator credentials private.
 
 ## Batches 5 and 6 — verification and release
 
 - [x] B5.1a Touch, reveal, repeat submit and input geometry regression.
+- [x] B5.1b Operator keyboard paste, focus, shared input heights and contrast in both themes.
+- [x] B5.1c Task creation hover, pressed geometry, busy, repeat click and 503 recovery in four language and theme combinations.
 - [ ] B5.1 Test hover, focus, pressed, selected, disabled, read-only, busy, valid, invalid and recovery states. Exercise keyboard, paste, autofill, touch and interrupted input.
 - [x] B5.2a Denied access matrix and populated or empty screen samples.
+- [x] B5.2b Task status loading, failure, empty, full, forbidden and session expiry samples.
 - [ ] B5.2 Check loading, empty, populated, long and missing data, denied access, expired session, offline and retry. Test both languages in both themes.
 - [x] B5.3a Desktop browser viewport sweep across both themes and languages.
+- [x] B5.3b Operator validation at breakpoint edges and rotation in all three engines.
+- [x] B5.3c Task creation with emulated safe areas, short screens, rotation and scaling.
 - [ ] B5.3 Check widths 360, 390, 768, 820, 1024, 1280, 1440, 1920 and 2560 px and both sides of breakpoints. Include landscape, rotation, short heights, safe areas, open keyboards, 125% scaling and 200% zoom.
 - [x] B5.4a Browser engine checks and simulated 4G sample.
+- [x] B5.4b Desktop headless Chrome installation, standalone display and offline Today.
 - [ ] B5.4 Test Chromium, Firefox, WebKit, physical Android, iOS, tablet and installed PWA. Check screen reader, reduced motion, contrast, scroll and drag responsiveness. Measure the plan's Android 4G targets of FCP under 2.5 s, punch INP under 200 ms and initial gzipped JS under 250 KB.
 - [x] B6.1a Scoped Admin navigation checks, all eight routes.
 - [x] B6.1 Commit repeatable screenshot and geometry tests for alignment, visible hit areas, focus, dialog clearance and overflow. Add a scoped single-return-link regression for all eight nested Admin routes, keyboard activation, direct loads, permissions and active global navigation.
 - [x] B6.2 Run lint, typecheck, unit tests, build, API pin verification, full Playwright suite, production PWA checks and diff checks per [root runbook](RUNBOOK.md). Record exceptions and green main CI before marking shipped. Keep owner acceptance separate.
+
+## Form audit evidence
+
+Reviewed the form inventory under app, components and features against openapi/openapi.json pinned at backend 96e30da. Some schemas specify types without client limits. Keep server validation authoritative. This is a source review plus selected runtime checks. A passing flow does not establish every negative case.
+
+| Area | Controls and checks | Remaining coverage |
+|---|---|---|
+| Login, recovery, MFA, consent | Trim tenant, identifier and code. Preserve password input. Reset length 12–128 and matching confirmation. Invitation and MFA recovery paths covered by existing tests. | Real autofill, interrupted OTP entry and screen reader announcements. |
+| Admin, People, Organization, Roles, operator | Session bounds 5–1440 minutes, 1–720 hours and 1–50 sessions. PNG, JPEG and WebP logos 1–2097152 bytes. CSV size ceiling 2 MiB, server dry run. International phone, email, slug, required name and whitespace checks. | Full combinations of optional identity and hierarchy fields, native file chooser cancellation and server-side import row errors. |
+| Sites, policy, shifts, holidays | Latitude ±90, longitude ±180, radius 20–5000. Six policy min/max pairs match pin. Shift grace 0–120, overtime 0–480, paid/unpaid, overnight, break and window validation. | Exercise all boundary combinations, holiday editing conflicts and interrupted native pickers. |
+| Tasks and statuses | Titles 200, description 5000, recurrence 200, status name 50 and API position 0–19. Attachment cap 25 MiB. Comment, upload, restore, status conflict and nested Escape cases exercised. | Exact attachment cap with storage, recurrence grammar and all repeated mutation paths. |
+| Leave, timesheets and Team | Leave accrual 0–100 and balance note 500. Single and multi-day inputs, conditional half-day removal, time entry 1–1440 whole minutes and note 500. Review comments limited to 500, three trimmed characters for punch review. | Repeat each approval and correction with pending, cancellation and failure. |
+| Reports, audit, notifications | Date range helpers tested, schedule interval 1–366, report year 2000–2100, restricted views and delivery failure states. | Full alternate locale and theme matrix for filters, scheduled exports and preferences. |
+
+## Remaining verification procedure
+
+Record device, OS, browser version, build, language, theme and route with each result. Use synthetic records and keep identifiers, credentials, codes, camera images and exact locations out of evidence. No attached Android or iOS hardware was found in the Windows device inventory.
+
+1. On a mid-range Android phone, iPhone and tablet, open the HTTPS pilot with an isolated test account. Repeat in the installed app. Use light and dark modes in English and Hindi. Check portrait, landscape, split view and rotation during data entry. Verify the last action clears the notch, keyboard and home indicator.
+2. Use a saved test login, paste a code, switch apps and return. Check password visibility and preservation after failure. Correct a reversed leave range by changing only the start. Inspect the end date, message and focus. Retry a failed comment and reselect the same logo. Cancel a file picker. Confirm one request per double tap and no draft loss.
+3. With TalkBack and VoiceOver, navigate login, Today, task editor, nested subtask, leave and upload controls. Confirm the field name, hint, invalid message, busy state and result are announced. Dismiss one dialog at a time and verify focus returns. Repeat using reduced motion, 125% display scaling and 200% browser zoom. Check native pickers and long lists.
+4. On a test shift, cancel a partial drag, deny and restore location and camera access, then complete one offline punch. Reconnect and verify exactly one record in the test register. Check offline Today and relaunch from the installed icon with the service worker active.
+5. On Android 4G, clear site data before cold visits, record FCP and compressed initial script bytes, then collect interaction timing for opening the punch dialog, dragging, confirming and retrying. Record the field INP distribution separately. Investigate FCP at or above 2.5 seconds, punch INP at or above 200 ms or initial gzip at or above 250 KB.
 
 ## Progress log
 
@@ -140,3 +176,15 @@ Check each row after reviewing screenshots and negative cases. These are follow-
 | 2026-12-28 | B4.7, B5.1a | Touch probe found 16 px shrink on password reveal. Shared credential width fixed. Five widths 360–2560 now measure zero right-edge offset, 44 px toggle and stable width. Inspected concealed and visible screenshots. Four login/reset browser tests passed. Synthetic input, required errors and repeated submit produced one request. | Real password manager and touch hardware remain open. |
 | 2026-12-28 | B4.11, B5.4 | Operator loopback mocked UI passed. Local Docker engine unavailable, no Redis listener on default port. No live tenant provisioned. No connected phone or tablet detected. | Live operator verification needs isolated services. Installed PWA and hardware tests remain open. |
 | 2026-12-28 | B4.3, B4.7, B6.2 | [Nested dialog CI for f4addc7](https://github.com/ashutoshsingh2250/task-tracker-frontend/actions/runs/52259105460) and [credential alignment CI for 68fa48d](https://github.com/ashutoshsingh2250/task-tracker-frontend/actions/runs/52259532718) green including image push. Final local lint, typecheck, 152 unit tests, build, pin, 186 Chromium cases, eight production PWA checks and scoped diff checks passed. Local screenshot gallery at .local-logs/phase1-visual-checks.html. | B5.4 device verification next. Remaining open checkboxes and pilot acceptance are separate from CI. |
+| 2026-12-28 | B4.11 | Started Docker Desktop, migrated disposable PostgreSQL 16 and used private Redis 7 on loopback. Production Chromium GET 200, blank name blocked, two synchronous submits produced one 201 and a queued invitation. Locked console, removed key and stopped disposable services. Reviewed .local-logs/operator-invalid.png and operator-created.png at 390 and 1280. | No mail worker or delivery test. Regression gates next. |
+| 2026-12-28 | B3.1c, B3.3, B3.4b | Eight Chromium cases passed on mobile and desktop. Inspected logo and comment error screenshots in .local-logs. Separated attachment errors, retained failed comment drafts and linked errors to controls. | Status name and position drift found during pinned schema review. Fix and repeat gates. |
+| 2026-12-28 | B5.3b | Operator invalid state passed 324 checks across Chromium, Firefox and WebKit, English and Hindi, light and dark, reduced motion and touch. Used 27 viewport stops per combination including landscape and return to portrait. Checked first field focus, four linked messages, language, theme and overflow. Reviewed Hindi dark 360 and Hindi light 820. | Native safe areas, keyboards and assistive technology remain open. |
+| 2026-12-28 | B3.1d, B5.2b, B6 | Frontend 1510ef2. Corrected 40 to 50 character limit, required positions 1?20 map to 0?19 and exclude inactive records in the default. Status lifecycle passed. Chromium at 390 px exercised six states in both themes and languages. Expiry redirected to login. Inspected Hindi dark screenshots and English active limit. 152 unit tests passed with three workers after concurrent build timeout. 190 Chromium cases passed after targeting the shift error text instead of the Next route announcer. Eight production PWA checks passed. | Operator contrast next. |
+| 2026-12-28 | B5.1, B5.4 | Seven production Firefox flows passed. All seven production WebKit API mocks initially failed with worker enabled, passed on development and passed on production with Playwright serviceWorkers block for interception. Chromium production PWA suite ran separately with workers enabled. Paste of three spaces blocked in operator. Measured credential border contrast 1.48 dark and 1.83 light. | Apply shared control and check both themes. WebKit installed PWA open. |
+| 2026-12-28 | B5.1, B6 | [1510ef2 green main](https://github.com/ashutoshsingh2250/task-tracker-frontend/actions/runs/52267290274). Operator controls now match timezone height. Idle border contrast 3.93 light and 5.49 dark. Reviewed both blank paste errors. Local 152 unit, 190 Chromium and eight PWA passed. | Reproduced stale aria-invalid after correcting the start of a leave request. Recheck and repeat gates. |
+| 2026-12-28 | B3.2b, B3.3b, B5.1b | Confirmed stale error before correction. WebKit submitted a date below min without firing native invalid, so the leave guard now focuses the end field directly. Correcting only the start keeps the end and clears the message. Six focused Firefox and WebKit cases passed, plus Chromium mobile and desktop. Four Chromium locale/theme combinations retained the corrected date with zero errors. Inspected 360 portrait and 820 landscape. | Physical pickers and keyboards open. |
+| 2026-12-28 | B5.3b | Repeated all 324 operator checks after applying the shared field style. WebKit mocks needed worker isolation again. New 18-image gallery at .local-logs/phase1-recovery.html including the live console, contrast changes, dates, comments, logo and status limit. | Local synthetic visual evidence only. |
+| 2026-12-28 | B5.4, B6 | 600fb09 passed local lint, typecheck, 152 unit, build, API pin, 190 Chromium and eight production PWA cases. Three cold Pixel 7 Chromium emulations, mocked Today, 4x CPU, 100 ms latency, 4 Mbps. FCP 640/708/596 ms, maximum interaction event durations 184/176/208 ms. Gzipped scripts 238775 bytes at load, 262122 at network idle. Earlier fast key burst reached 248 ms. | Some events exceeded 200 ms. Field INP remains unknown. Found creation missing the task editor date guard. Verify the correction and release. |
+| 2026-12-28 | B3.2c, B3.4c, B5.1c | [600fb09 green main](https://github.com/ashutoshsingh2250/task-tracker-frontend/actions/runs/52269230564). Added task creation date guard and synchronous pending lock. WebKit focused the input but clipped its label. Centered the field and verified in 12 engine, language and theme combinations. All four Chromium combinations exposed the error in the accessibility tree, had stable pressed bounds, one POST, disabled busy button and restored draft after 503. | Screen reader speech and real touch remain open. |
+| 2026-12-28 | B5.3c, B5.4b | Sixteen Chromium checks at 360×400, 820×390, 1024×640 at 1.25 device scale and 640×400 at 2, with 30/34 px emulated insets. Confirmed due label, error, hit test and overflow. Inspected short and landscape Hindi and WebKit before/after. Installed in temporary desktop Chrome, explicitly selected standalone, observed standalone media query and offline Today, then uninstalled. Updated gallery to 28 captures. | No hardware zoom, physical safe area or mobile installation claim. |
+| 2026-12-28 | B6 | Frontend [f3ffbed green main including image push](https://github.com/ashutoshsingh2250/task-tracker-frontend/actions/runs/52270138328). Passed lint, typecheck, 152 unit, production build, pin verification, 192 Chromium, eight production PWA and scoped diff checks. Cold emulated Today FCP 788 ms, initial scripts 238927 bytes gzipped, maximum observed event 120 ms. | Earlier slower samples still apply. Continue the remaining form and device checks above. Pilot acceptance remains open. |
