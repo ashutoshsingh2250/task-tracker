@@ -1,10 +1,10 @@
 # Phase 1 frontend polish — agent handoff
 
-**Last updated 2026-12-28 · Frontend main green through a8d31d5 · Device checks and pilot acceptance open**
+**Last updated 2026-12-29 · Frontend main green through b4d0f7b · Device checks and pilot acceptance open**
 
 ## Resume here
 
-The pilot runs `a8d31d5`. Next verify **B5.4** with a screen reader and collect Android 4G field timings for the Attendance dialog. Compare with the variable emulated opening times below. The owner authorized responsive browser emulation for mobile coverage. Keep spoken output, native credential managers and field performance separate. No Android or iOS device was detected locally. Preserve the unrelated pagination and Reports edits.
+The pilot runs `b4d0f7b`. Next verify **B5.4** with a screen reader and collect Android 4G field timings for the Attendance dialog. Compare with the variable emulated opening times below. The owner authorized responsive browser emulation for mobile coverage. Keep spoken output, native credential managers and field performance separate. No Android or iOS device was detected locally. Preserve the unrelated pagination and Reports edits.
 
 Work from the root repository for docs and the separate `task-tracker-frontend/` repository for UI changes. Paths below are frontend-relative unless marked otherwise. Follow root and frontend agent instructions. Check both working trees before editing. Earlier unrelated work included Reports permissions, translations, pagination, tests and root docs changes. Preserve any remaining edits and stage only your own changes.
 
@@ -143,6 +143,8 @@ Record device, OS, browser version, build, language, theme and route with each r
 5. On Android 4G, clear site data before cold visits, record FCP and compressed initial script bytes, then collect interaction timing for opening the punch dialog, dragging, confirming and retrying. Record the field INP distribution separately. Investigate FCP at or above 2.5 seconds, punch INP at or above 200 ms or initial gzip at or above 250 KB.
 
 ## Progress log
+
+- [x] 2026-12-29 - People invites and full-profile edits now use a manager dropdown with employee code or email, current assignment, clearing and pagination. Frontend `b4d0f7b` passed 154 unit tests and eight desktop/mobile People cases. Hindi dark production checks passed manager list failure and retry on both sizes. [CI](https://github.com/ashutoshsingh2250/task-tracker-frontend/actions/runs/52517865421) passed. The pilot ran the published image with all services healthy. Verified duplicate-name selection and the submitted manager ID on mobile and desktop with mocked users and invitation responses.
 
 - [x] 2026-12-28 - Replaced four static geofence presets with a Leaflet map, draggable pin, radius preview and optional browser location in English and Hindi. Frontend `a8d31d5` passed 153 unit tests and 16 desktop/mobile Admin configuration checks with simulated tiles and APIs. Four production checks and Hindi dark touch dragging passed. [Frontend CI](https://github.com/ashutoshsingh2250/task-tracker-frontend/actions/runs/52350402235) passed. Verified the deployed image, seven healthy services and real OpenStreetMap tile responses with origin-only referrers. A mobile tap populated both fields and displayed the radius with synthetic site data.
 
