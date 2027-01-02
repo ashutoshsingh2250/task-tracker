@@ -98,6 +98,10 @@ Release verification exposed a leave test crossing its annual balance boundary a
 - Today supplies the due task IDs. Join these to paginated personal task summaries to get real workflow categories and versions without changing the API pin. Keep unmatched work visible with its status unavailable. Never infer a reviewer.
 - Plot deadlines against the scheduled shift in its timezone and mark the server snapshot time. Keep outside-shift deadlines in the list. On phones put the detailed attendance timeline below work to keep checkout and the first assignment accessible.
 
+**2027-01-02 - Current shifts on People**
+- Show the shift covering the current local work date, even on a weekly day off. A missing assignment and a hidden assignment are distinct. Restrict lookup and filtering to full profiles in attendance read scope. Use the existing attendance configuration scope for changes.
+- Save profile and assignment together. Never rewrite an elapsed period. Split a current period from a future first work date and preserve later bookings. Keep the original ten-column CSV and allow the extended template with paired shift and effectiveFrom fields so earlier downloads remain usable.
+
 **2026-12-28 - Site geofence map**
 - Use Leaflet with standard OpenStreetMap tiles for the Admin geofence editor. The owner requested pin selection without paid APIs. The initial view has no implicit selection. Preserve manual coordinates, the existing centre and radius schema and backend attendance authority.
 - Browser geolocation runs only on request. The browser sends tile coordinates and the site origin to OpenStreetMap. Keep visible attribution, normal HTTP caching and no tile prefetch or offline packs. Public tiles have no availability guarantee. Revisit hosting before high-volume use.

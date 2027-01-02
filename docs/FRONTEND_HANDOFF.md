@@ -1,10 +1,10 @@
 # Phase 1 frontend polish — agent handoff
 
-**Last updated 2026-12-29 · Frontend main green through b4d0f7b · Device checks and pilot acceptance open**
+**Last updated 2027-01-02 · People shift rollout pending · Device checks and pilot acceptance open**
 
 ## Resume here
 
-The pilot runs `b4d0f7b`. Next verify **B5.4** with a screen reader and collect Android 4G field timings for the Attendance dialog. Compare with the variable emulated opening times below. The owner authorized responsive browser emulation for mobile coverage. Keep spoken output, native credential managers and field performance separate. No Android or iOS device was detected locally. Preserve the unrelated pagination and Reports edits.
+The pilot runs `b4d0f7b`. Next restore trusted SSH access and deploy backend and worker `e982628` and frontend `421d062`. Then verify **B5.4** with a screen reader and collect Android 4G field timings for the Attendance dialog. Compare with the variable emulated opening times below. The owner authorized responsive browser emulation for mobile coverage. Keep spoken output, native credential managers and field performance separate. No Android or iOS device was detected locally. Preserve the unrelated pagination and Reports edits.
 
 Work from the root repository for docs and the separate `task-tracker-frontend/` repository for UI changes. Paths below are frontend-relative unless marked otherwise. Follow root and frontend agent instructions. Check both working trees before editing. Earlier unrelated work included Reports permissions, translations, pagination, tests and root docs changes. Preserve any remaining edits and stage only your own changes.
 
@@ -143,6 +143,9 @@ Record device, OS, browser version, build, language, theme and route with each r
 5. On Android 4G, clear site data before cold visits, record FCP and compressed initial script bytes, then collect interaction timing for opening the punch dialog, dragging, confirming and retrying. Record the field INP distribution separately. Investigate FCP at or above 2.5 seconds, punch INP at or above 200 ms or initial gzip at or above 250 KB.
 
 ## Progress log
+
+- [x] 2027-01-02 - Shift display, filters, dated invites and edits, current rosters and optional CSV assignment. Passed 456 backend unit and 685 integration cases, 154 frontend unit and 12 production People and Shifts browser cases. Hindi dark layout checked at six widths from 360 to 1440 px. Calendar and leave test dates corrected for the year boundary. [Backend CI](https://github.com/ashutoshsingh2250/task-tracker-backend/actions/runs/53303949312) and [frontend CI](https://github.com/ashutoshsingh2250/task-tracker-frontend/actions/runs/53304958079) passed and published both images. The frontend pin matches the backend CI artifact.
+- [ ] Pilot rollout for shift changes. SSH timed out before authentication. HTTPS login responded. Confirm the trusted deployment IP in the provider console. No schema migration needed.
 
 - [x] 2026-12-29 - People invites and full-profile edits now use a manager dropdown with employee code or email, current assignment, clearing and pagination. Frontend `b4d0f7b` passed 154 unit tests and eight desktop/mobile People cases. Hindi dark production checks passed manager list failure and retry on both sizes. [CI](https://github.com/ashutoshsingh2250/task-tracker-frontend/actions/runs/52517865421) passed. The pilot ran the published image with all services healthy. Verified duplicate-name selection and the submitted manager ID on mobile and desktop with mocked users and invitation responses.
 
