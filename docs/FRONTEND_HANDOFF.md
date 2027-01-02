@@ -1,10 +1,10 @@
 # Phase 1 frontend polish — agent handoff
 
-**Last updated 2027-01-02 · People shifts, task names and slider colors rollout pending · Device checks and pilot acceptance open**
+**Last updated 2027-01-02 · People shifts, task names and slider colors live · Device checks and pilot acceptance open**
 
 ## Resume here
 
-The pilot runs `b4d0f7b`. Next restore trusted SSH access and deploy backend and worker `8a90f1c` and frontend `0bced71`. Then verify **B5.4** with a screen reader and collect Android 4G field timings for the Attendance dialog. Compare with the variable emulated opening times below. The owner authorized responsive browser emulation for mobile coverage. Keep spoken output, native credential managers and field performance separate. No Android or iOS device was detected locally. Preserve the unrelated pagination and Reports edits.
+The pilot runs backend and worker `8a90f1c` and frontend `0bced71`. Next verify **B5.4** with a screen reader and collect Android 4G field timings for the Attendance dialog. Compare with the variable emulated opening times below. The owner authorized responsive browser emulation for mobile coverage. Keep spoken output, native credential managers and field performance separate. No Android or iOS device was detected locally. Preserve the unrelated pagination and Reports edits.
 
 Work from the root repository for docs and the separate `task-tracker-frontend/` repository for UI changes. Paths below are frontend-relative unless marked otherwise. Follow root and frontend agent instructions. Check both working trees before editing. Earlier unrelated work included Reports permissions, translations, pagination, tests and root docs changes. Preserve any remaining edits and stage only your own changes.
 
@@ -145,6 +145,8 @@ Record device, OS, browser version, build, language, theme and route with each r
 5. On Android 4G, clear site data before cold visits, record FCP and compressed initial script bytes, then collect interaction timing for opening the punch dialog, dragging, confirming and retrying. Record the field INP distribution separately. Investigate FCP at or above 2.5 seconds, punch INP at or above 200 ms or initial gzip at or above 250 KB.
 
 ## Progress log
+
+- 2027-01-02 ? Deployed 31aa9f9 after SSH access returned and an encrypted database backup completed. All seven containers healthy. Public app returned 200, API schema included assignedByName and shiftId, and signed-out auth/me returned 401. Signed-in pilot checks remain open.
 
 - 2027-01-02 ? Frontend 0bced71 uses the success token for check-in and retains the signal token for check-out. Desktop and emulated mobile Chromium verified the handle color before and after offline punch sync. Pilot SSH access remains pending.
 
