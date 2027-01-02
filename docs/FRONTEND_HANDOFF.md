@@ -1,10 +1,10 @@
 # Phase 1 frontend polish — agent handoff
 
-**Last updated 2027-01-02 · People shift rollout pending · Device checks and pilot acceptance open**
+**Last updated 2027-01-02 · People shift and task name rollout pending · Device checks and pilot acceptance open**
 
 ## Resume here
 
-The pilot runs `b4d0f7b`. Next restore trusted SSH access and deploy backend and worker `e982628` and frontend `421d062`. Then verify **B5.4** with a screen reader and collect Android 4G field timings for the Attendance dialog. Compare with the variable emulated opening times below. The owner authorized responsive browser emulation for mobile coverage. Keep spoken output, native credential managers and field performance separate. No Android or iOS device was detected locally. Preserve the unrelated pagination and Reports edits.
+The pilot runs `b4d0f7b`. Next restore trusted SSH access and deploy backend and worker `8a90f1c` and frontend `c97d4c8`. Then verify **B5.4** with a screen reader and collect Android 4G field timings for the Attendance dialog. Compare with the variable emulated opening times below. The owner authorized responsive browser emulation for mobile coverage. Keep spoken output, native credential managers and field performance separate. No Android or iOS device was detected locally. Preserve the unrelated pagination and Reports edits.
 
 Work from the root repository for docs and the separate `task-tracker-frontend/` repository for UI changes. Paths below are frontend-relative unless marked otherwise. Follow root and frontend agent instructions. Check both working trees before editing. Earlier unrelated work included Reports permissions, translations, pagination, tests and root docs changes. Preserve any remaining edits and stage only your own changes.
 
@@ -85,6 +85,7 @@ Check each row after reviewing screenshots and negative cases. These are follow-
 
 - [x] B4.1 Today and offline Today — punch cancellation, location and camera failures, offline queue, retry and sync.
 - [x] B4.2 Task list, board and calendar — long records, advanced filters, column movement, scrolling and dense dates.
+- [x] B4.2a Show task assignment names across cards, detail pages, dialogs, Today and audit history.
 - [x] B4.3a Task detail, create, collaboration and restore conflict.
 - [x] B4.3 Task creation, detail and restore — recurrence, scheduling, comments, attachments, subtasks, nested dialogs and failed restore.
 - [x] B4.4 Leave and leave administration — calendar, approvals, conditional inputs, balances and leave types.
@@ -143,6 +144,8 @@ Record device, OS, browser version, build, language, theme and route with each r
 5. On Android 4G, clear site data before cold visits, record FCP and compressed initial script bytes, then collect interaction timing for opening the punch dialog, dragging, confirming and retrying. Record the field INP distribution separately. Investigate FCP at or above 2.5 seconds, punch INP at or above 200 ms or initial gzip at or above 250 KB.
 
 ## Progress log
+
+- 2027-01-02 ? Task assignment names in frontend c97d4c8 and backend 8a90f1c. Both main CI runs passed and published images. All 42 local desktop and mobile task tests passed, covering the board, list, popup and full editor. Pilot SSH on port 22 remains unreachable.
 
 - [x] 2027-01-02 - Shift display, filters, dated invites and edits, current rosters and optional CSV assignment. Passed 456 backend unit and 685 integration cases, 154 frontend unit and 12 production People and Shifts browser cases. Hindi dark layout checked at six widths from 360 to 1440 px. Calendar and leave test dates corrected for the year boundary. [Backend CI](https://github.com/ashutoshsingh2250/task-tracker-backend/actions/runs/53303949312) and [frontend CI](https://github.com/ashutoshsingh2250/task-tracker-frontend/actions/runs/53304958079) passed and published both images. The frontend pin matches the backend CI artifact.
 - [ ] Pilot rollout for shift changes. SSH timed out before authentication. HTTPS login responded. Confirm the trusted deployment IP in the provider console. No schema migration needed.

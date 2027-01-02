@@ -261,6 +261,10 @@ The PWA queues punches it could not send; this endpoint replays them. `POST /api
 **2026-12-06: Comments and attachments (deliverable 9b).**
 Comment mentions use `@[user-uuid]` and resolve only to active users in the task's tenant; unknown, inactive, malformed, and cross-tenant IDs are ignored. Comments are limited to 10 per author per task per rolling minute, enforced by a transaction-scoped advisory lock and database count. Attachment registration creates metadata and returns a 5-minute S3-compatible PUT URL with the declared content type and length signed; the response is `no-store`, and list responses contain no reusable upload URL. Metadata removal is soft delete. Notification delivery is deferred to deliverable 12, with its hook point recorded under "Notification hook points for deliverable 12 (tasks)". The targeted 9b integration tests pass (15 tests), and the full backend integration suite passes (593 tests), alongside 362 unit tests, lint, typecheck, build, and OpenAPI export. Owner accepted 9b on 2026-12-06.
 
+**2027-01-02 ? Task assignment names**
+
+Show current tenant-scoped names wherever a task identifies the assignee or assigning person. Use the latest assignment to the current recipient, falling back to creation for an initial assignment. A reassignment can come from someone other than the creator. Mark system assignments as automatic and missing names as unavailable. Keep identifiers in writes and original audit records for stable references.
+
 **2026-12-07: Tasks core (deliverable 9a).**
 Owner design for step 9a (core tasks, statuses, Kanban ordering, watchers, and activity; no comments, attachments, recurrence, reminders, notifications, or frontend). Code is in the backend repo, `src/tasks/`; migration `20261207090000_tasks_core`. Choices where the owner design was silent are marked **(choice)**.
 - **Statuses.**
